@@ -4,12 +4,12 @@
 body { font: 18px/1.55 Archivo, system-ui, sans-serif; }
 .demo { margin: 0; background: var(--ink); color: #fff; padding: 10px 20px; text-align: center; font-size: 1rem; }
 .demo a { color: #7fd1ae; }
-.name { font-weight: 800; font-size: 1.5rem; margin: 24px 0 40px; }
-h1 { font-size: clamp(2.3rem, 7.5vw, 4.4rem); line-height: 1; letter-spacing: -0.03em; font-weight: 800; margin: 0 0 18px; max-width: 12ch; }
+.name { font-weight: 800; font-size: 1.5rem; }
+h1 { font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1; letter-spacing: -0.03em; font-weight: 800; margin: 0 0 18px; max-width: 12ch; }
 .lead { font-size: 1.2rem; max-width: 52ch; margin: 0; }
 h2 { font-size: 1.5rem; font-weight: 750; margin: 0 0 12px; }
 thead th { border-bottom: 3px solid var(--main); }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
 .facts p { margin: 0 0 10px; }
-.assistant { padding-top: 20px; border-top: 6px solid #7fd1ae; }
+.assistant { border-top: 6px solid #7fd1ae; }
 @media (max-width: 700px) { .facts { grid-template-columns: 1fr; gap: 20px; } }

@@ -1,23 +1,18 @@
 // The Lens Finder page. finder holds the visit; this file only draws it and passes on input.
 import { EYES, EYE_NAMES } from "../core/prescription.js";
 import { NEEDS } from "../core/match-lenses.js";
+import { startPages } from "../core/pages.js";
+import { LetterChart, lensPicture } from "./drawings.js";
 import { FIELDS, Finder } from "./finder.js";
 
 export const finder = new Finder();
 
 const $ = (selector) => document.querySelector(selector);
-const SVG = "http://www.w3.org/2000/svg";
 
 function make(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
   if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-function svg(tag, attributes) {
-  const element = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   return element;
 }
 
@@ -58,51 +53,26 @@ function writeForm() {
   for (const box of document.querySelectorAll("#needs input")) box.checked = finder.needs.includes(box.value);
 }
 
-// A trial lens, as an optician holds it up: red rim for minus, green for plus, the axis as a
-// line on the 0 to 180 scale, and the lens seen from the side, thin or thick in the middle.
-function drawLens(side, eye) {
-  const sphere = eye.sphere ?? 0;
-  const drawing = $(`#${side}-lens`);
-  const kind = sphere < 0 ? "minus" : sphere > 0 ? "plus" : "plain";
-  const parts = [svg("circle", { cx: 80, cy: 80, r: 62, class: `lens-rim ${kind}` })];
-  for (let degrees = 0; degrees <= 180; degrees += 15) {
-    const angle = (degrees * Math.PI) / 180;
-    const long = degrees % 45 === 0;
-    const [x, y] = [Math.cos(angle), -Math.sin(angle)];
-    parts.push(svg("line", { x1: 80 + 54 * x, y1: 80 + 54 * y, x2: 80 + (long ? 44 : 49) * x, y2: 80 + (long ? 44 : 49) * y, class: "lens-tick" }));
-  }
-  if (eye.cylinder && eye.axis) {
-    const angle = (eye.axis * Math.PI) / 180;
-    const [x, y] = [52 * Math.cos(angle), -52 * Math.sin(angle)];
-    parts.push(svg("line", { x1: 80 - x, y1: 80 - y, x2: 80 + x, y2: 80 + y, class: "lens-axis" }));
-  }
-  if (eye.add !== null && eye.add !== undefined) parts.push(svg("path", { d: "M58 100 A22 22 0 0 0 102 100 Z", class: "lens-add" }));
-  const curve = Math.max(-11, Math.min(11, sphere * 1.8));
-  const edge = curve < 0 ? 5 - curve : 4;
-  const middle = curve < 0 ? 4 : 4 + curve;
-  parts.push(svg("path", {
-    d: `M${180 - edge} 22 Q${180 - 2 * middle + edge} 80 ${180 - edge} 138 L${180 + edge} 138 Q${180 + 2 * middle - edge} 80 ${180 + edge} 22 Z`,
-    class: `lens-side ${kind}`,
+const LABELS = { sphere: "Sphere", cylinder: "Cylinder", axis: "Axis", add: "Add" };
+
+// One column per number. Both eyes share the explanation when it is the same.
+function drawMeaning(rx) {
+  $("#meaning").replaceChildren(...(rx.started ? FIELDS : []).flatMap((field) => {
+    const lines = EYES.flatMap((side) => rx.explanation[side].filter((line) => line.field === field).map((line) => ({ ...line, side })));
+    if (!lines.length) return [];
+    const block = make("div");
+    block.append(make("h2", "", LABELS[field]));
+    const same = lines.every((line) => line.text === lines[0].text);
+    if (same) block.append(make("p", "values", lines.map((line) => `${EYE_NAMES[line.side]} ${line.value}`).join("\n")), make("p", "", lines[0].text));
+    else for (const line of lines) block.append(make("p", "values", `${EYE_NAMES[line.side]} ${line.value}`), make("p", "", line.text));
+    return [block];
   }));
-  drawing.replaceChildren(...parts);
 }
 
-function drawMeaning(rx) {
-  const area = $("#meaning");
-  if (!rx.started) {
-    area.replaceChildren(make("p", "quiet", "Type your numbers, and each one is explained here."));
-    return;
-  }
-  area.replaceChildren(...EYES.map((side) => {
-    const block = make("div");
-    const list = make("dl", "meaning-list");
-    for (const line of rx.explanation[side]) {
-      const label = { sphere: "Sphere", cylinder: "Cylinder", axis: "Axis", add: "Add" }[line.field];
-      list.append(make("dt", "", `${label} ${line.value}`), make("dd", "", line.text));
-    }
-    block.append(make("h3", "", EYE_NAMES[side]), list);
-    return block;
-  }));
+function drawCaption(rx) {
+  $("#chart-caption").textContent = !rx.started
+    ? "Blurred until your numbers are in. A drawing, not an eye test."
+    : rx.ready ? "In focus through your lenses. A drawing, not an eye test." : "Still blurred: a number needs fixing. A drawing, not an eye test.";
 }
 
 function drawChecks(rx) {
@@ -122,36 +92,40 @@ function drawChecks(rx) {
 function drawLenses() {
   const match = finder.matches();
   if (!match.ok) {
-    $("#lenses").replaceChildren(make("p", "quiet", match.reason));
+    $("#lens-list").replaceChildren(make("p", "quiet", match.reason));
     return;
   }
   const cards = match.lenses.map((lens, index) => {
     const card = make("article", index ? "lens" : "lens best");
-    card.append(make("h3", "", lens.name), make("p", "lens-about", lens.about));
+    const words = make("div", "lens-words");
+    words.append(make("h3", "", lens.name), make("p", "lens-about", lens.about));
     const why = make("ul", "why");
     lens.why.forEach((reason) => why.append(make("li", "", reason)));
-    card.append(why);
+    words.append(why);
     if (lens.watch.length) {
       const watch = make("ul", "watch");
       lens.watch.forEach((reason) => watch.append(make("li", "", reason)));
-      card.append(make("p", "watch-title", "Know before you choose"), watch);
+      words.append(make("p", "watch-title", "Know before you choose"), watch);
     }
-    const button = make("button", index ? "plain" : "", "Write a request for this lens");
+    const button = make("button", index ? "plain" : "", "Write a request");
     button.type = "button";
     button.addEventListener("click", () => {
       finder.draftRequest(lens.id, "page");
-      $("#request-title").focus();
+      location.hash = "#sellers";
     });
-    card.append(button);
+    words.append(button);
+    card.append(lensPicture(lens.id), words);
     return card;
   });
   const notes = match.notes.map((note) => make("p", "note", note));
-  $("#lenses").replaceChildren(make("p", "best-label", "Best fit first"), ...cards, ...notes, make("p", "notice", match.notice));
+  $("#lens-list").replaceChildren(...cards, ...notes, make("p", "notice", match.notice));
 }
 
 function drawRequest() {
   const { draft } = finder;
   $("#request").hidden = !draft;
+  $("#request-empty").hidden = Boolean(draft);
+  $("#draft-ready").hidden = !draft;
   if (!draft) return;
   $("#request-text").textContent = draft.text;
   $("#request-send").href = draft.link;
@@ -171,7 +145,8 @@ function drawShared(rx) {
 function draw(source) {
   const rx = finder.check();
   if (source !== "form") writeForm();
-  for (const side of EYES) drawLens(side, rx.eyes[side]);
+  chart.draw(rx);
+  drawCaption(rx);
   drawMeaning(rx);
   drawChecks(rx);
   drawLenses();
@@ -186,10 +161,13 @@ const SAMPLE = {
   written: "2026-08",
 };
 
+const chart = typeof window === "undefined" ? null : new LetterChart($("#chart"));
+
 if (typeof window !== "undefined") {
+  startPages();
   finder.onChange(draw);
-  $("#prescription").addEventListener("input", () => finder.setPrescription(readForm(), "form"));
-  $("#prescription").addEventListener("submit", (event) => event.preventDefault());
+  $("#rx-form").addEventListener("input", () => finder.setPrescription(readForm(), "form"));
+  $("#rx-form").addEventListener("submit", (event) => event.preventDefault());
   $("#needs").addEventListener("change", () => finder.setNeeds([...document.querySelectorAll("#needs input:checked")].map((box) => box.value), "form"));
   $("#sample").addEventListener("click", () => {
     finder.setPrescription(SAMPLE, "page");

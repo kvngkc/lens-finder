@@ -100,7 +100,7 @@ export class Finder {
     ].join("\n");
     this.draft = { lens: lens.name, seller: seller.name, text, link: `https://wa.me/${seller.whatsapp}?text=${encodeURIComponent(text)}` };
     this.changed(source);
-    return { ok: true, lens: lens.name, seller: seller.name, message: text, next: "The message is on the page under Send your request. Nothing was sent. The visitor reads it and sends it on WhatsApp." };
+    return { ok: true, lens: lens.name, seller: seller.name, message: text, next: "The message is on this site's Sellers page. Nothing was sent. The visitor reads it and sends it on WhatsApp." };
   }
 
   /** What the assistant reads. The page shows the visitor the same list before they chat. */

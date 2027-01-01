@@ -11,21 +11,25 @@
 <script type="module" src="site.js"></script>
 </head>
 <body>
+<header class="top"><a class="name" href="#prices-page">Sample Lens Lab</a>
+<nav aria-label="Sample Lens Lab"><a href="#prices-page" aria-controls="prices-page">Prices</a><a href="#check" aria-controls="check">Check</a><a href="#assistant" aria-controls="assistant">Ask the lab</a></nav></header>
 <main>
-<header>
-  <h1>Sample Lens Lab</h1>
+<section id="prices-page" data-page="Prices">
+<div class="intro">
+  <h1>A second seller, for testing</h1>
   <p class="stamp">This seller is made up. You cannot order here.</p>
   <p class="lead">It exists so <a href="{{FINDER}}/">Lens Finder</a> has a second seller to ask. Its lenses, prices and times are invented.</p>
-</header>
-<section>
+</div>
+<div>
   <h2>Invented lenses and prices</h2>
   <div class="scroll"><table>
     <thead><tr><th scope="col">Lens</th><th scope="col">What it does</th><th scope="col">Sample price</th></tr></thead>
     <tbody id="prices"></tbody>
   </table></div>
   <p class="quiet">Per pair, fitted in the lab's own frames, in 7 to 10 business days, for powers up to 8.00. No bifocals.</p>
+</div>
 </section>
-<section>
+<section id="check" data-page="Can we make yours?" hidden>
   <h2>Can we make yours?</h2>
   <form id="order-form" class="order">
     <label>Lens <select id="order-lens"></select></label>
@@ -34,7 +38,8 @@
     <button>Check</button>
   </form>
   <p id="order-answer" role="status"></p>
-</section><section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+</section>
+<section id="assistant" data-page="Ask the lab" hidden class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask the sample lab</h2>
   <p>Ask what this made-up lab makes, its sample prices, or how long it takes.</p>
   <p class="quiet">Your messages and this page's facts go to the AI provider you choose in the settings below. Answers can be wrong, so check with your optician and the seller before you order.</p>

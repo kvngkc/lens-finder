@@ -61,10 +61,10 @@ try {
   if (shots) await mkdir(shots, { recursive: true });
   const problems = [];
   const sent = [];
-  const open = async (size) => {
+  const open = async (size, key = true) => {
     const context = await browser.newContext({ viewport: size });
     context.setDefaultTimeout(8000);
-    await context.addInitScript(() => sessionStorage.setItem("nsweb-byok-key", "test-key"));
+    if (key) await context.addInitScript(() => sessionStorage.setItem("nsweb-byok-key", "test-key"));
     await context.route((url) => !["127.0.0.1", "localhost"].includes(url.hostname), async (route) => {
       const request = route.request();
       if (request.method() === "POST" && request.url().endsWith("/chat/completions")) {
@@ -86,7 +86,7 @@ try {
 
   const page = await open({ width: 1280, height: 900 });
   await page.goto(HOME);
-  await page.locator("#assistant-status", { hasText: "ready" }).waitFor();
+  await page.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
   await shot(page, "1-empty");
   // Typed by hand: a forgotten sign and a missing axis are caught, then fixed.
   await page.fill("#right-sphere", "2.25");
@@ -98,19 +98,28 @@ try {
   assert.equal(await page.inputValue("#right-sphere"), "2.25");
   await shot(page, "2-fix");
   await page.click("#sample");
-  assert.match(await page.textContent("#lenses"), /Progressive photochromic/);
-  await page.locator("#lenses button").first().click();
+  await shot(page, "3-sharp");
+  await page.click('nav a[href="#lenses"]');
+  assert.match(await page.textContent("#lens-list"), /Progressive photochromic/);
+  await shot(page, "3-lenses");
+  await page.locator("#lens-list button").first().click();
+  await page.locator("#sellers h1").waitFor();
   assert.match(await page.textContent("#request-text"), /Left eye: Sphere -2\.00, Cylinder -0\.75, Axis 85, Add \+2\.00/);
   assert.match(await page.getAttribute("#request-send", "href"), /^https:\/\/wa\.me\/2348152346649\?text=Hello%20McDaves/);
-  await shot(page, "3-results");
+  await shot(page, "3-sellers");
+  await page.goBack();
+  await page.locator("#lenses h1").waitFor();
 
+  await page.click('nav a[href="#sellers"]');
+  await page.click("#sellers [data-ask]");
+  assert.match(await page.inputValue("#ns-input"), /both sellers/);
   await page.fill("#ns-input", QUESTION);
   await page.keyboard.press("Enter");
   for (const who of ["McDaves", "Sample"]) {
     const card = page.locator("#ns-msgs .ns-consent", { hasText: who }).filter({ has: page.locator("button") });
     await card.waitFor();
     assert.match(await card.textContent(), /strongest power -2\.75, add \+2\.00: can you make them, sample price, days, and can I keep my frame\?/);
-    await page.click("#live-tab");
+    await page.click('nav a[href="#live"]');
     if (who === "McDaves") await shot(page, "4-waiting");
     await page.click("#live-waiting a");
     await card.locator("button", { hasText: /^Allow/ }).first().click();
@@ -118,7 +127,7 @@ try {
   await page.locator("#ns-msgs", { hasText: "Keep your frame" }).waitFor();
   await page.waitForFunction(() => window.lensFinderRun().events.some((event) => event.kind === "run" && event.phase === "end"));
   await shot(page, "5-chat");
-  await page.click("#live-tab");
+  await page.click('nav a[href="#live"]');
   await page.click(".live-mcdaves");
   assert.match(await page.textContent("#live-details"), /\$50 \(made-up sample price\)/);
   await shot(page, "6-live");
@@ -144,11 +153,18 @@ try {
   const phone = await open({ width: 390, height: 844 });
   for (const [url, name] of [[HOME, "phone-finder"], ["http://localhost:8081", "phone-mcdaves"], ["http://localhost:8083", "phone-lab"]]) {
     await phone.goto(url);
-    await phone.locator("#assistant-status", { hasText: "ready" }).waitFor();
+    await phone.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
     if (url === HOME) {
       await phone.click("#sample");
-      await phone.click("#live-tab");
+      for (const name of ["prescription", "lenses", "sellers", "assistant"]) {
+        await phone.click(`nav a[href="#${name}"]`);
+        assert.ok(await wide(phone) <= 0, `${name} scrolls sideways`);
+        await shot(phone, `phone-${name}`);
+      }
+      await phone.click('nav a[href="#live"]');
     } else {
+      await shot(phone, `${name}-prices`);
+      await phone.click('nav a[href="#check"]');
       await phone.fill("#order-power", "-2.75");
       await phone.click("#order-form button");
       assert.match(await phone.textContent("#order-answer"), /Yes, we can make it/);
@@ -156,6 +172,11 @@ try {
     assert.ok(await wide(phone) <= 0, `${name} scrolls sideways`);
     await shot(phone, name);
   }
+  // A first visit, with no AI account: the page says so and the example still plays.
+  const visitor = await open({ width: 1280, height: 900 }, false);
+  await visitor.goto(`${HOME}/#assistant`);
+  await visitor.locator("#assistant-status", { hasText: "needs your AI account" }).waitFor();
+  await shot(visitor, "7-no-account");
   assert.deepEqual(problems, []);
   console.log(`Browser run passed: ${sent.length} model calls.`);
 } finally {

@@ -8,6 +8,9 @@
 }
 .assistant-panels { margin-top: 12px; }
 #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 620px; }
+/* While the AI account settings are open, they come before the chat. */
+#agent-app:has([data-ns-slot="settings"] details[open]) { display: flex; flex-direction: column; }
+#agent-app:has([data-ns-slot="settings"] details[open]) .assistant-panels { order: 1; }
 #agent-app .ns-chat { background: var(--ns-bg); }
 #agent-app input[type="checkbox"], #agent-app input[type="radio"] { width: auto; }
 #agent-app .ns-header { flex-wrap: wrap; }

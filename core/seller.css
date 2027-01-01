@@ -1,7 +1,16 @@
 /* Layout shared by the two seller pages. Each sets its own colours and type. */
 @import url("base.css");
 body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
-main { max-width: 920px; margin: 0 auto; padding: 0 20px 56px; }
+main, .top { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+main { padding-top: 44px; padding-bottom: 56px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; border-bottom: 1px solid var(--line); }
+.top .name { color: var(--ink); text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 0 4px; }
+nav a { padding: 16px 12px; color: var(--soft); text-decoration: none; font-weight: 600; border-bottom: 4px solid transparent; }
+nav a[aria-current] { color: var(--ink); border-color: var(--main); }
+[tabindex="-1"]:focus { outline: none; }
+#prices-page { display: grid; grid-template-columns: 0.8fr 1fr; gap: 56px; align-items: start; }
+#prices-page[hidden] { display: none; }
 a { color: var(--main); }
 :focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 .quiet { color: var(--soft); }
@@ -14,6 +23,16 @@ td:last-child { font-weight: 700; white-space: nowrap; }
 .order input, .order select { font: inherit; min-height: 46px; padding: 6px 10px; border: 1.5px solid #77857d; border-radius: 4px; background: #fff; color: inherit; width: 100%; }
 .order button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 22px; border: 0; border-radius: 4px; background: var(--main); color: #fff; cursor: pointer; }
 #order-answer { font-weight: 650; min-height: 1.6em; }
-section { margin-top: 44px; }
-.assistant { background: #fff; padding: 8px 20px 20px; }
-@media (max-width: 700px) { .order { grid-template-columns: 1fr; } th, td { padding: 10px 8px; } }
+.assistant { background: #fff; padding: 24px; }
+@media (max-width: 800px) {
+  #prices-page, .order { grid-template-columns: minmax(0, 1fr); }
+  #prices-page { gap: 32px; }
+  main { padding-top: 24px; }
+  .top { padding-top: 12px; }
+  nav a { padding: 10px 8px; }
+  nav { margin-left: -8px; }
+  thead { display: none; }
+  tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  tbody th, td { border: 0; padding: 0; }
+  td:nth-child(2) { grid-row: 2; grid-column: 1 / -1; color: var(--soft); }
+}

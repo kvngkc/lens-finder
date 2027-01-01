@@ -1,10 +1,12 @@
 // The seller page: the price table, the "can you make it" form, and the assistant.
 import { mountAssistant } from "./core/assistant.js";
+import { startPages } from "./core/pages.js";
 import { LENSES, LENS_IDS } from "./core/lenses.js";
 import { checkPrescription } from "./core/prescription.js";
 import { checkOrder, shopFacts } from "./order-check.js";
 import { SHOP } from "./shop.js";
 
+startPages();
 const $ = (selector) => document.querySelector(selector);
 
 function row(cells) {

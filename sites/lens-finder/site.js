@@ -7,26 +7,19 @@ const $ = (selector) => document.querySelector(selector);
 const PARTNERS = { [new URL("{{MCDAVES}}").host]: "mcdaves", [new URL("{{LAB}}").host]: "lab" };
 const HOSTS = { home: location.host, partners: PARTNERS };
 
-const tabs = [...document.querySelectorAll('[role="tab"]')];
-function showTab(tab, focus = false) {
-  for (const other of tabs) {
-    const on = other === tab;
-    other.setAttribute("aria-selected", String(on));
-    other.tabIndex = on ? 0 : -1;
-    $(`#${other.getAttribute("aria-controls")}`).hidden = !on;
-  }
-  if (focus) tab.focus();
-}
-for (const tab of tabs) {
-  tab.addEventListener("click", () => showTab(tab));
-  tab.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    showTab(tabs[(tabs.indexOf(tab) + 1) % tabs.length], true);
+// A suggested question is only typed into the chat. The visitor reads it and sends it.
+for (const button of document.querySelectorAll("[data-ask]")) {
+  button.addEventListener("click", () => {
+    location.hash = "#assistant";
+    const box = $("#ns-input");
+    if (!box) return;
+    box.value = button.dataset.ask;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    setTimeout(() => box.focus());
   });
 }
-for (const link of document.querySelectorAll("[data-tab]")) link.addEventListener("click", () => showTab($(`#${link.dataset.tab}`)));
 
-const view = new LiveView($("#live-panel"), HOSTS);
+const view = new LiveView($("#live"), HOSTS);
 $("#live-play").addEventListener("click", async () => {
   try {
     const response = await fetch(new URL("./example-run.json", import.meta.url));
@@ -38,6 +31,7 @@ $("#live-play").addEventListener("click", async () => {
 });
 
 const waiting = $("#live-waiting");
+const assistantLink = $('nav a[href="#assistant"]');
 const events = [];
 function passOn(event) {
   if (!KINDS.has(event.kind) || event.phase === "update") return;
@@ -50,10 +44,12 @@ const booted = await mountAssistant({
   onConsent: {
     asked: (info) => {
       waiting.hidden = false;
+      assistantLink.dataset.waiting = "true";
       passOn({ kind: "consent_asked", peerOrigin: info.peerOrigin, requestText: info.requestText, t: performance.now() });
     },
     answered: (info, decision) => {
       waiting.hidden = true;
+      delete assistantLink.dataset.waiting;
       passOn({ kind: "consent_answered", peerOrigin: info.peerOrigin, decision, t: performance.now() });
     },
   },

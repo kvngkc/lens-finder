@@ -48,7 +48,7 @@ export async function mountAssistant({ greeting, onConsent }) {
       return decision;
     };
     if (needsKey(engine)) {
-      status.textContent = "The assistant needs your AI account. Connect it in AI model settings below. Everything else on this page works without it.";
+      status.textContent = "The assistant needs your AI account. Connect it below. Everything else on this site works without it.";
     } else {
       status.textContent = "The assistant is ready.";
       const first = $("#ns-msgs .ns-msg.bot");

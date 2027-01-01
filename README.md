@@ -44,6 +44,10 @@ One power or two: two only if the prescription has an Add **and** the person wan
 | Told to get blue cut | Blue cut, then clear (anti-glare if screens or night) | Progressive photochromic blue cut, then progressive, then bifocal |
 | Sun and blue cut | Photochromic blue cut, then photochromic | Progressive photochromic blue cut, then progressive photochromic, then bifocal photochromic |
 
+## Pages
+
+Each site shows one page at a time (`#prescription`, `#lenses`, `#sellers`, `#assistant`, `#live`), drawn by `core/pages.js`. They share one document because the agents run in it: a real page load would end the conversation, and the organisers' check does not follow links to other pages.
+
 ## The live view
 
 `js/live-state.js` turns the runtime's own trace into the picture, so it shows what really happened. "Play an example" replays `example-run.json`: a real run of these agents, with the AI's sentences scripted by `tests/browser-run.mjs --save-example`. Replace it with a run on a real AI account: after the run, save `lensFinderRun()` from the browser console with a `caption`.

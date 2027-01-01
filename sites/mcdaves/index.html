@@ -12,21 +12,24 @@
 </head>
 <body>
 <p class="demo">Demo page for <a href="{{FINDER}}/">Lens Finder</a>. The prices are made-up samples in dollars, not McDaves' real prices.</p>
+<header class="top"><a class="name" href="#prices-page">McDaves</a>
+<nav aria-label="McDaves demo"><a href="#prices-page" aria-controls="prices-page">Prices</a><a href="#check" aria-controls="check">Check</a><a href="#visit" aria-controls="visit">Visit</a><a href="#assistant" aria-controls="assistant">Ask us</a></nav></header>
 <main>
-<header>
-  <p class="name">McDaves</p>
+<section id="prices-page" data-page="Prices">
+<div class="intro">
   <h1>Keep your frame. We change the lenses.</h1>
   <p class="lead">Bring or send the frame you already have, with your prescription. Your new lenses are ready 2 to 5 business days after the frame arrives.</p>
-</header>
-<section>
+</div>
+<div>
   <h2>Lenses and sample prices</h2>
   <div class="scroll"><table>
     <thead><tr><th scope="col">Lens</th><th scope="col">What it does</th><th scope="col">Sample price</th></tr></thead>
     <tbody id="prices"></tbody>
   </table></div>
   <p class="quiet">Made-up sample prices, per pair, for powers up to 6.00. For stronger powers, ask first.</p>
+</div>
 </section>
-<section>
+<section id="check" data-page="Can we make yours?" hidden>
   <h2>Can we make yours?</h2>
   <form id="order-form" class="order">
     <label>Lens <select id="order-lens"></select></label>
@@ -36,12 +39,12 @@
   </form>
   <p id="order-answer" role="status"></p>
 </section>
-<section class="facts">
+<section id="visit" data-page="Visit" class="facts" hidden>
   <div><h2>Find us</h2><p>4, Nnamdi Azikiwe Street, Lagos Island, Lagos</p><p>Mon to Wed and Fri, 9am to 5pm<br>Thu, 10am to 5pm<br>Sat, 9am to 4pm<br>Closed on Sunday</p></div>
   <div><h2>Talk to us</h2><p><a href="https://wa.me/2348152346649">WhatsApp +234 815 234 6649</a><br>We reply 8am to 8pm, every day.</p><p><a href="https://mcdaves.com.ng">mcdaves.com.ng</a></p></div>
   <div><h2>Good to know</h2><p>We do not test eyes. We work from your prescription.</p><p>If we fit your lenses wrongly, we redo them free within 30 days.</p></div>
 </section>
-<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+<section id="assistant" data-page="Ask us" hidden class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask McDaves</h2>
   <p>Ask what we make, the sample prices, or how long your lenses will take.</p>
   <p class="quiet">Your messages and this page's facts go to the AI provider you choose in the settings below. Answers can be wrong, so check with your optician and the seller before you order.</p>
