@@ -290,6 +290,9 @@ test("the WhatsApp message quotes each seller's own answer, and never an old one
   events.forEach((event) => answers.add(event));
   assert.equal(answers.lens, "progressive_photochromic");
   assert.deepEqual(answers.found.map(({ seller, lens }) => [seller, lens]), [["mcdaves", "progressive_photochromic"], ["lab", "progressive_photochromic"]]);
+  const reworded = new SellerAnswers(partners);
+  JSON.parse(JSON.stringify(events).replaceAll("Progressive photochromic lenses, ", "Hi! ")).forEach((event) => reworded.add(event));
+  assert.deepEqual(reworded.found, answers.found);
   const finder = filled();
   answers.found.forEach((item) => finder.hear(item));
   const shop = finder.message("progressive_photochromic");

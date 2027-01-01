@@ -14,7 +14,8 @@ export class SellerAnswers {
     if (event.kind === "run" && event.phase === "start") Object.assign(this, { lens: null, found: [] });
     if (event.kind === "tool" && event.phase === "start" && /^website_(get_seller_question|draft_request)$/.test(event.tool)) this.lens = event.args?.lens || this.lens;
     if (event.kind === "remote_call" && event.phase === "start") {
-      const lens = lensIn(event.requestPayload?.user_message?.text || "");
+      // A model may reword the question. Then it is about the lens it just looked up.
+      const lens = lensIn(event.requestPayload?.user_message?.text || "") || this.lens;
       if (lens) this.asked.set(event.id, lens);
     }
     const seller = this.partners[event.origin];
