@@ -13,6 +13,9 @@ export const SILENCE = 12000;
 /** Refusals that can mean "not with this model", such as one that is gone or has no tools. */
 const WRONG_MODEL = [400, 404, 422];
 
+/** Refusals of the key itself. 402 is not one: with no credit left, a free model may still answer. */
+const BAD_KEY = [401, 403];
+
 /** How long to leave a key alone after this refusal, or 0 when another key would not help. */
 export function restTime(status) {
   if (status === 401 || status === 402 || status === 403) return 60 * MINUTE;
@@ -95,7 +98,7 @@ export class BackupKeys {
   }
 
   rest({ key, model }, status) {
-    const name = [401, 402, 403].includes(status) ? key : `${key} ${bare(model)}`;
+    const name = BAD_KEY.includes(status) ? key : `${key} ${bare(model)}`;
     this.resting.set(name, this.now() + (status ? restTime(status) : 5 * MINUTE));
   }
 
@@ -175,7 +178,7 @@ export class BackupKeys {
           const passOn = rests || (WRONG_MODEL.includes(status) && !backups.proven.has(`${item.key} ${item.model}`));
           if (call.signal?.aborted || (!passOn && !refused)) throw error;
           if (rests) backups.rest(item, status);
-          if ([401, 402, 403].includes(status)) badKeys.add(item.key);
+          if (BAD_KEY.includes(status)) badKeys.add(item.key);
           tried.push(`${item.name} ${bare(item.model)}${status ? ` (HTTP ${status})` : error?.silent ? " (no answer)" : ""}`);
           refused ||= error;
         }

@@ -192,6 +192,11 @@ test("one good key is enough: the page finds a model that works and remembers it
   const badKey = await backupSetup({ AIza_a: 401, gsk_b: "ok" }, ["gsk_b"], GEMINI);
   assert.equal(await badKey.ask(), "ok");
   assert.deepEqual(badKey.calls.map((call) => call.key), ["AIza_a", "gsk_b"], "a bad key is not tried with another model");
+  // No credit: a paid model is refused, but the same key may still have a free one.
+  const noCredit = await backupSetup({ [`AIza_a ${LIGHT}`]: 402, AIza_a: "ok" }, [], GEMINI);
+  assert.equal(await noCredit.ask(), "ok");
+  assert.equal(await noCredit.ask(), "ok");
+  assert.equal(noCredit.calls.filter((call) => call.model === LIGHT).length, 1, "the refused model then rests");
   // Nobody is left to take over, so the last one keeps its time until the message's own limit.
   const last = await backupSetup({ AIza_a: "silent" }, [], GEMINI);
   const stop = new AbortController();
