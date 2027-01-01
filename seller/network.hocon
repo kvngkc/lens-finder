@@ -9,9 +9,6 @@
         "model_name": "alibaba/qwen3.8-flash"
     },
     "max_steps": 8,
-    "cruse": {
-        "version": 1
-    },
     "commondefs": {
         "replacement_strings": {
             "grounding_rules": """
@@ -29,7 +26,7 @@ Never ask for passwords or payment card details.
 This site cannot take orders or payment, test eyes, read photos or documents, give medical advice or track an order.
 When the visitor asks for something this site cannot do, say so plainly. Then give what the page offers instead from website_get_shop.
 """,
-            "cruse_rules": """
+            "reply_rules": """
 PRESENTATION: Reply in one short paragraph or a short Markdown table. Do not use forms.
 Do not ask the visitor to confirm an irreversible action: this site has none.
 """
@@ -61,7 +58,7 @@ How to work:
 - Never ask for a full prescription, a name or a phone number.
 - Never say a lens treats, cures or prevents an eye problem. For questions about someone's eyes, say to ask their optician.
 {{EXTRA}}
-{cruse_rules}
+{reply_rules}
 """,
             "tools": ["website_get_shop", "website_check_order"]
         }

@@ -69,6 +69,23 @@ test("actions register, match the manifest, and keep each model call small", asy
   assert.ok(size < 14000, `${size} characters before the runtime's own notes`);
 });
 
+// The first run on a real model (Gemini, 1 Jan 2027) failed on an empty form: the runtime's
+// form tool told it to build a form, the form was refused, and the 90 seconds ran out.
+test("no agent is offered the runtime's form tool, and an empty form says what to do next", async () => {
+  for (const [site, name] of Object.entries(SITES)) {
+    const config = await json(`${site}/${name}.network.json`);
+    assert.equal(config.cruse, undefined);
+    assert.doesNotMatch(JSON.stringify(config), /render_cruse|cruse-ui/);
+  }
+  const finder = new Finder(clock);
+  const empty = run(finder, "get_prescription");
+  assert.equal(empty.missing, "numbers");
+  assert.match(empty.next, /Use a sample/);
+  finder.setPrescription({ right: { sphere: "-2.25" }, left: { sphere: "-2.00" } });
+  assert.equal(run(finder, "get_prescription").missing, "needs");
+  assert.equal("missing" in run(filled(), "get_prescription"), false);
+});
+
 test("the seller question fits the permission card and never holds the full prescription", () => {
   const finder = new Finder(clock);
   finder.setPrescription({ right: { sphere: "-12.25", cylinder: "-0.50", axis: "90", add: "+2.00" }, left: { sphere: "-11.00", add: "+2.00" }, pd: "63" });

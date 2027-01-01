@@ -10,6 +10,10 @@ export const SELLERS = [
   { name: "McDaves Opticals", page: "{{MCDAVES}}/", about: "Real shop in Lagos. Its prices here are made-up samples.", whatsapp: "2348152346649" },
   { name: "Sample Lens Lab", page: "{{LAB}}/", about: "Made-up seller for this demo. It cannot take an order.", whatsapp: null },
 ];
+const NEXT = {
+  numbers: "The form is empty. Ask the visitor to type their numbers on the Prescription page, tap Use a sample there, or write the numbers in this chat.",
+  needs: "No need is chosen. Explain the numbers if asked. To match lenses, ask what the glasses are for: far, reading, screens, night driving, sun, or blue cut. They can tick it on the Lenses page or say it in this chat.",
+};
 const emptyEye = () => ({ sphere: "", cylinder: "", axis: "", add: "" });
 
 export class Finder {
@@ -103,11 +107,19 @@ export class Finder {
     return { ok: true, lens: lens.name, seller: seller.name, message: text, next: "The message is on this site's Sellers page. Nothing was sent. The visitor reads it and sends it on WhatsApp." };
   }
 
+  /** What is still needed before lenses can be matched: "numbers", "needs" or nothing. */
+  missing() {
+    if (!this.check().started) return "numbers";
+    return this.needs.length ? null : "needs";
+  }
+
   /** What the assistant reads. The page shows the visitor the same list before they chat. */
   getState() {
     const rx = this.check();
     const match = this.matches();
+    const missing = this.missing();
     return {
+      ...(missing && { missing, next: NEXT[missing] }),
       today: this.clock().toDateString(),
       typed: structuredClone(this.input),
       status: !rx.started ? "empty" : rx.ready ? "complete" : "needs fixing",

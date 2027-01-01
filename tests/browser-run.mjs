@@ -25,14 +25,15 @@ function reply({ messages }) {
   const question = messages.findLast((message) => message.role === "user").content;
   if (system.startsWith("You are the assistant on the Lens Finder")) {
     if (done.length === 0) return [call("website_get_prescription")];
+    const { missing, next } = JSON.parse(done[0]).result;
+    if (missing) return next;
     if (done.length === 1) return [call("seller_desk", { request: `${JSON.parse(done[0]).result.lenses[0].id}, both sellers` })];
     return `Progressive photochromic fits you best: far and reading in one pair with no line, and it turns dark in the sun.\n\n${done[1].includes("declined") ? "One seller was not asked, because you said no." : "Both sellers can make it. Prices are made-up samples."}\n\n| | McDaves Opticals | Sample Lens Lab (made up) |\n|---|---|---|\n| Sample price | $50 | $46 |\n| Time | 2 to 5 business days after your frame arrives | 7 to 10 business days |\n| Keep your frame | Yes | No |\n\nLens Finder can make mistakes. Check this with your optician before you order.`;
   }
   if (system.startsWith("You ask lens sellers")) {
     if (done.length === 0) return [call("website_get_seller_question", { lens: "progressive_photochromic" })];
     const ask = { request: JSON.parse(done[0]).result.question };
-    if (done.length === 1) return [call("mcdaves_opticals", ask)];
-    if (done.length === 2) return [call("sample_lens_lab", ask)];
+    if (done.length === 1) return [call("mcdaves_opticals", ask), call("sample_lens_lab", ask)];
     return done.slice(1).map((answer) => (answer.startsWith("{") ? JSON.parse(answer).text : answer)).join("\n");
   }
   // A seller's agent, on its own site's rules.
@@ -100,6 +101,20 @@ try {
   await page.goto(HOME);
   await page.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
   await shot(page, "1-empty");
+  // Nothing typed yet: the button leads to the form, and a typed question gets a quick answer.
+  await page.click('nav a[href="#sellers"]');
+  await page.click("#sellers [data-ask]");
+  await page.locator('[data-first="prescription"]', { hasText: "Type your numbers here first" }).waitFor();
+  await inView(page, "#sample");
+  await shot(page, "1-ask-first");
+  await page.click('nav a[href="#assistant"]');
+  await page.fill("#ns-input", "Which lens fits me best, and can both sellers make it? Compare them.");
+  await page.keyboard.press("Enter");
+  await page.locator("#ns-msgs", { hasText: "The form is empty" }).waitFor();
+  assert.equal(sent.length, 2);
+  assert.doesNotMatch(JSON.stringify(sent), /render_cruse|CRUSE/);
+  await page.evaluate(() => { window.lensFinderRun().events.length = 0; });
+  await page.click('nav a[href="#prescription"]');
   // Typed by hand: a forgotten sign and a missing axis are caught, then fixed.
   await page.fill("#right-sphere", "2.25");
   assert.match(await page.textContent("#checks"), /plus or minus/);

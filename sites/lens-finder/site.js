@@ -1,5 +1,6 @@
 // Starts the assistant and connects the live view to what the agents really do.
 import { mountAssistant } from "./core/assistant.js";
+import { finder } from "./js/app.js";
 import { LiveView } from "./js/live-view.js";
 import { trimEvent, KINDS } from "./js/live-state.js";
 
@@ -7,9 +8,27 @@ const $ = (selector) => document.querySelector(selector);
 const PARTNERS = { [new URL("{{MCDAVES}}").host]: "mcdaves", [new URL("{{LAB}}").host]: "lab" };
 const HOSTS = { home: location.host, partners: PARTNERS };
 
+// A question about the visitor's own lenses is no use before the page has what it needs, so
+// go to the page that asks for it and say so. Returns false when nothing is missing.
+function askFirst(needs) {
+  const rx = finder.check();
+  const stop = !rx.started ? ["prescription", "Type your numbers here first, or use a sample. Then ask the assistant."]
+    : needs === "numbers" ? null
+      : !rx.ready ? ["prescription", "Fix the numbers marked below first. Then ask the assistant."]
+        : finder.missing() ? ["lenses", "Choose what the glasses are for first. Then ask the assistant."] : null;
+  if (!stop) return false;
+  const note = $(`[data-first="${stop[0]}"]`);
+  note.textContent = stop[1];
+  note.hidden = false;
+  location.hash = `#${stop[0]}`;
+  return true;
+}
+finder.onChange(() => document.querySelectorAll("[data-first]").forEach((note) => { note.hidden = true; }));
+
 // A suggested question is only typed into the chat. The visitor reads it and sends it.
 for (const button of document.querySelectorAll("[data-ask]")) {
   button.addEventListener("click", () => {
+    if (askFirst(button.dataset.needs)) return;
     location.hash = "#assistant";
     const box = $("#ns-input");
     if (!box) return;

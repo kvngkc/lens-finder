@@ -25,6 +25,7 @@
 <main>
 <section id="prescription" data-page="Prescription">
   <h1>What does your glasses prescription say?</h1>
+  <p class="notice" data-first="prescription" role="status" hidden></p>
   <p class="lead">Copy the numbers from the paper. When they make sense, the chart comes into focus.</p>
   <div class="split">
     <div>
@@ -78,6 +79,7 @@
   <div class="side-left">
     <div class="needs-area">
       <h1>What do you need the glasses for?</h1>
+      <p class="notice" data-first="lenses" role="status" hidden></p>
       <fieldset id="needs" class="needs">
     <legend class="hidden">Choose all that are true</legend>
     <label><input type="checkbox" value="far"> See far away</label>
@@ -131,7 +133,7 @@
   <div class="bar">
     <a id="request-choose" class="button" href="#lenses">Choose a lens</a>
     <a id="request-send" class="button" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
-    <button type="button" class="plain" data-ask="Which lens fits me best, and can both sellers make it? Compare them.">Ask both sellers</button>
+    <button type="button" class="plain" data-needs="lenses" data-ask="Which lens fits me best, and can both sellers make it? Compare them.">Ask both sellers</button>
   </div>
 </section>
 
@@ -141,9 +143,9 @@
       <h1>Ask the assistant</h1>
     <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
     <div class="asks" role="group" aria-label="Questions to try">
-      <button type="button" data-ask="Explain my prescription in plain words.">Explain my prescription</button>
-      <button type="button" data-ask="Which lens fits me best, and why?">Which lens fits me best?</button>
-      <button type="button" data-ask="Can both sellers make my lenses? Compare price and time.">Compare both sellers</button>
+      <button type="button" data-needs="numbers" data-ask="Explain my prescription in plain words.">Explain my prescription</button>
+      <button type="button" data-needs="lenses" data-ask="Which lens fits me best, and why?">Which lens fits me best?</button>
+      <button type="button" data-needs="lenses" data-ask="Can both sellers make my lenses? Compare price and time.">Compare both sellers</button>
     </div>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
