@@ -163,6 +163,9 @@ button.icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; s
 #backup-keys summary { cursor: pointer; font-weight: 650; min-height: 32px; }
 #backup-keys p { margin: 0 0 8px; }
 #backup-keys form div { display: flex; gap: 8px; margin: 4px 0 8px; }
+#backup-keys form .address { display: block; }
+#backup-keys form .address[hidden] { display: none; }
+#backup-keys .address input { width: 100%; }
 #backup-keys input { flex: 1 1 60px; min-width: 0; font-size: 16px; }
 #backup-keys form button { flex: none; }
 #backup-keys ol { margin: 0 0 8px; padding-left: 1.3em; }

@@ -173,10 +173,10 @@
       <details class="guide" id="guide-key">
         <summary>Connect an AI account</summary>
         <ol>
-          <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and sign in. It has a free tier with limits.</li>
-          <li>Create an API key and copy it. Keep it private, like a password.</li>
+          <li>Use the API key you already have. No key yet? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> has a free tier with limits.</li>
+          <li>Copy the key. Keep it private, like a password.</li>
           <li>Open AI model settings below, paste the key and tap Save and start.</li>
-          <li>If you often reach the limit, add a backup key from another provider.</li>
+          <li>That is all. One good key is enough: this browser keeps it, and the page finds a model that works.</li>
         </ol>
       </details>
       <details class="guide" id="guide-live">
@@ -191,19 +191,20 @@
       <h3>Settings</h3>
       <div data-ns-slot="settings"></div>
       <details id="backup-keys">
-        <summary>Add a backup key</summary>
-        <p>When your AI account reaches its limit or does not answer, the assistant carries on with the next key here. Use a different provider: Google's limit is shared by all keys of one project.</p>
+        <summary>Add another key (optional)</summary>
+        <p>One good key is enough. If it ever reaches its limit, the assistant carries on with the key you add here. It can be from another provider.</p>
         <form>
-          <label for="backup-key">Backup key</label>
-          <div><input id="backup-key" type="password" autocomplete="off" placeholder="OpenRouter, Groq, Google"><button>Add key</button></div>
+          <label for="backup-key">Another key</label>
+          <div><input id="backup-key" type="password" autocomplete="off"><button>Add key</button></div>
+          <div class="address" hidden><label for="backup-address">Provider's API address</label><input id="backup-address" type="url" inputmode="url" autocomplete="off" placeholder="https://…/v1"></div>
         </form>
         <p role="status"></p>
         <ol></ol>
-        <p class="quiet small">Keys stay in this browser. If a backup takes over, your chat and your form go to that provider.</p>
+        <p class="quiet small">Keys stay in this browser. If another key takes over, your chat and your form go to its provider.</p>
       </details>
       <details class="shared">
         <summary>What goes to your AI provider</summary>
-        <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> If a backup key takes over, they go to that provider too. To keep your numbers out of it, clear the form first.</p>
+        <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> If another key takes over, they go to its provider too. To keep your numbers out of it, clear the form first.</p>
       </details>
       <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="header"></div><div data-ns-slot="agents"></div></details>
     </dialog>

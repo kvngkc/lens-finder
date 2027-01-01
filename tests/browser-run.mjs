@@ -62,6 +62,7 @@ try {
   if (shots) await mkdir(shots, { recursive: true });
   const problems = [];
   const sent = [];
+  const MODELS = { "generativelanguage.googleapis.com": ["models/gemini-9-pro", "models/gemini-9-flash", "models/gemini-8-flash-lite", "models/gemini-9-flash-image"] };
   const open = async (size, key = true) => {
     const context = await browser.newContext({ viewport: size });
     context.setDefaultTimeout(8000);
@@ -75,7 +76,7 @@ try {
         return route.fulfill({ status: 200, contentType: "text/event-stream", headers: { "Access-Control-Allow-Origin": "*" }, body: stream(reply(body)) });
       }
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" } });
-      return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: '{"data":[{"id":"alibaba/qwen3.8-flash"}]}' });
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ data: (MODELS[new URL(request.url()).host] || ["alibaba/qwen3.8-flash"]).map((id) => ({ id })) }) });
     });
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`${page.url()} ${error.message}`));
@@ -241,6 +242,29 @@ try {
   await inView(visitor, "#ns-apply");
   await shot(visitor, "7-no-account");
   assert.deepEqual(problems, []);
+
+  // One key, pasted once. The model the runtime suggests is not on offer, so the page picks one
+  // that is. A new tab later still has the key, and no other key is ever asked for.
+  await visitor.fill("#ns-key", "AIza-good");
+  await visitor.waitForFunction(() => document.querySelector("#ns-model").value === "models/gemini-8-flash-lite");
+  sent.length = 0;
+  await visitor.click("#ns-apply");
+  await visitor.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
+  await visitor.close();
+  const again = await visitor.context().newPage();
+  again.on("pageerror", (error) => problems.push(error.message));
+  await again.goto(`${HOME}/#assistant`);
+  await again.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
+  await again.fill("#ns-input", "Which lens fits me?");
+  await again.keyboard.press("Enter");
+  await again.locator("#ns-msgs", { hasText: "The form is empty" }).waitFor();
+  assert.ok(sent.length && sent.every((body) => body.model === "models/gemini-8-flash-lite"), "the key's own model is used");
+  await again.click("#setup-open");
+  await again.click("#backup-keys summary");
+  await again.fill("#backup-key", "unknown-key");
+  await again.click("#backup-keys form button");
+  await again.locator("#backup-address").waitFor();
+  await shot(again, "14-unknown-key", false);
 
   // The first key is at its limit: the page offers a backup, and once added it answers.
   const limited = await open({ width: 360, height: 640 });

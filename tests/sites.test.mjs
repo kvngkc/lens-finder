@@ -11,6 +11,7 @@ import { Finder, checkNumbers } from "../dist/lens-finder/js/finder.js";
 import { pageActions } from "../dist/lens-finder/js/actions.js";
 import { applyEvent, newPicture } from "../dist/lens-finder/js/live-state.js";
 import { BackupKeys, fitMessages } from "../dist/lens-finder/js/backup-keys.js";
+import { Models, rankModels } from "../dist/lens-finder/js/models.js";
 import { LENS_IDS } from "../core/lenses.js";
 
 const SITES = { "lens-finder": "lens_finder", mcdaves: "mcdaves_opticals", "sample-lab": "sample_lens_lab" };
@@ -88,17 +89,23 @@ test("no agent is offered the runtime's form tool, and an empty form says what t
 });
 
 // An answer is a status to refuse with, "silent", or what the model says. "key model" beats "key".
-function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
-  const store = new Map();
+// offers is what each key's provider lists, by the start of its address. None means it does not say.
+async function backupSetup(answers, saved = ["gsk_b", "sk-or-c"], offers = {}, store = new Map()) {
+  const listed = [];
   const names = { AIza: ["Google", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini"], gsk_: ["Groq", "https://groq.test/v1", "oss"], "sk-o": ["OpenRouter", "https://or.test/v1", "free"] };
   const time = { now: 0 };
   const backups = new BackupKeys({
     providerFor: (key) => { const found = names[key.slice(0, 4)]; return found ? { name: found[0], router: found[1], model: found[2] } : null; },
     storage: { getItem: (name) => store.get(name) ?? null, setItem: (name, value) => store.set(name, value) },
+    fetch: async (url, { headers }) => {
+      listed.push(`${url} ${headers.Authorization}`);
+      const ids = Object.entries(offers).find(([start]) => url.startsWith(start))?.[1];
+      return ids ? Response.json({ data: ids.map((id) => ({ id })) }) : new Response("", { status: 404 });
+    },
     now: () => time.now,
     silence: 20,
   });
-  for (const key of saved) assert.equal(backups.add(key), "");
+  for (const key of saved) assert.equal(await backups.add(key), "");
   const calls = [];
   class Client {
     constructor({ baseUrl, apiKey }) { Object.assign(this, { baseUrl, apiKey }); }
@@ -112,68 +119,103 @@ function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
   }
   backups.attach(Client);
   const client = new Client({ baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKey: "AIza_a" });
-  return { backups, calls, client, time, ask: (extra) => client.chat({ model: "gemini", messages: [], ...extra }) };
+  return { backups, calls, client, time, store, listed, ask: (extra) => client.chat({ model: "gemini", messages: [], ...extra }) };
 }
 
+const GEMINI = { "https://generativelanguage": ["models/gemini-9-embedding", "models/gemini-9-pro", "models/gemini-8-flash-lite", "models/gemini-9-flash", "models/gemini-9-flash-image"] };
+
 test("a refused AI key hands the same call to the next key, and rests", async () => {
-  const { calls, time, ask } = backupSetup({ AIza_a: 429, gsk_b: 429, "sk-or-c": "ok" });
+  const { calls, time, ask } = await backupSetup({ AIza_a: 429, gsk_b: 429, "sk-or-c": "ok" });
   assert.equal(await ask(), "ok");
-  assert.deepEqual(calls.map((call) => call.model), ["models/gemini-3.5-flash-lite", "gemini", "oss", "free"]);
+  assert.deepEqual(calls.map((call) => call.model), ["gemini", "oss", "free"]);
   assert.deepEqual(calls.at(-1), { key: "sk-or-c", router: "https://or.test/v1", model: "free", messages: [] });
   assert.equal(await ask(), "ok");
-  assert.equal(calls.length, 5, "the resting keys are not tried again");
+  assert.equal(calls.length, 4, "the resting keys are not tried again");
   time.now += 11 * 60000;
   await ask();
-  assert.equal(calls.length, 9, "after the rest they are");
+  assert.equal(calls.length, 7, "after the rest they are");
 });
 
-test("backup keys: when every key is refused, a wrong request, a stop, and what may be added", async () => {
-  const all = backupSetup({ AIza_a: 429, gsk_b: 401, "sk-or-c": 503 });
-  await assert.rejects(all.ask(), /refused 429 Also tried: Google \(HTTP 429\), Groq \(HTTP 401\), OpenRouter \(HTTP 503\)/);
-  const wrong = backupSetup({ AIza_a: 400 });
+test("extra keys: when every key is refused, a wrong request, a stop, and what may be added", async () => {
+  const all = await backupSetup({ AIza_a: 429, gsk_b: 401, "sk-or-c": 503 });
+  await assert.rejects(all.ask(), /refused 429 Also tried: Groq oss \(HTTP 401\), OpenRouter free \(HTTP 503\)/);
+  const answers = { AIza_a: "ok" };
+  const wrong = await backupSetup(answers);
+  await wrong.ask();
+  answers.AIza_a = 400;
   await assert.rejects(wrong.ask(), /refused 400$/);
-  assert.equal(wrong.calls.length, 1);
-  const stopped = backupSetup({ AIza_a: 429 });
+  assert.equal(wrong.calls.length, 2, "a model that has worked is believed when it says the request is wrong");
+  const stopped = await backupSetup({ AIza_a: 429 });
   await assert.rejects(stopped.ask({ signal: AbortSignal.abort() }));
   assert.equal(stopped.calls.length, 1);
-  const none = backupSetup({ AIza_a: 429 }, []);
+  const none = await backupSetup({ AIza_a: 429 }, []);
   let told = 0;
   none.backups.onNoBackup = () => told++;
   await assert.rejects(none.ask());
   assert.equal(told, 1);
-  assert.match(none.backups.add("hello"), /does not know/);
-  assert.match(none.backups.add("gsk_b", "gsk_b"), /already in use/);
-  none.backups.add("gsk_b");
+  assert.match(await none.backups.add("gsk_b", { keyInUse: "gsk_b" }), /already in use/);
+  await none.backups.add("gsk_b");
   none.backups.remove(0);
   assert.deepEqual(none.backups.list(), []);
 });
 
-test("one Google key: the two Gemini models stand in for each other", async () => {
-  const LIGHT = "models/gemini-3.5-flash-lite";
-  for (const problem of [429, "silent"]) {
-    const { calls, ask } = backupSetup({ AIza_a: "ok", [`AIza_a ${LIGHT}`]: problem }, []);
-    assert.equal(await ask(), "ok");
-    assert.deepEqual(calls.map((call) => call.model), [LIGHT, "gemini"]);
-    await ask();
-    assert.equal(calls.length, 3, "the first model rests");
+test("a key the page does not know goes nowhere until its address is given, then works", async () => {
+  const { backups, listed, calls, ask } = await backupSetup({ AIza_a: 401, other: "ok" }, [], { "https://new.test/v1": ["big-3", "small-3"] });
+  assert.match(await backups.add("other"), /cannot tell whose key/);
+  assert.match(await backups.add("other", { address: "http://new.test/v1" }), /https/);
+  assert.deepEqual(listed, []);
+  assert.match(await backups.add("other", { address: "https://wrong.test" }), /did not accept/);
+  assert.equal(await backups.add("other", { address: "https://new.test/v1/" }), "");
+  assert.equal(await ask(), "ok");
+  assert.deepEqual([calls.at(-1).router, calls.at(-1).model], ["https://new.test/v1", "small-3"]);
+  backups.remove(0);
+  assert.deepEqual(backups.list(), []);
+});
+
+test("one good key is enough: the page finds a model that works and remembers it", async () => {
+  const LIGHT = "models/gemini-8-flash-lite";
+  for (const problem of [429, 404, 400, "silent"]) {
+    const first = await backupSetup({ AIza_a: "ok", [`AIza_a ${LIGHT}`]: problem }, [], GEMINI);
+    assert.equal(await first.ask(), "ok");
+    assert.deepEqual(first.calls.map((call) => call.model), [LIGHT, "models/gemini-9-flash"], `after ${problem}`);
+    // A later visit starts on the model that worked.
+    const later = await backupSetup({ AIza_a: "ok" }, [], GEMINI, first.store);
+    await later.ask();
+    assert.deepEqual(later.calls.map((call) => call.model), ["models/gemini-9-flash"]);
+    assert.ok(![...first.store.values()].some((value) => value.includes("AIza_a")), "the key is not copied");
   }
   // A model the visitor chose goes first.
-  const chosen = backupSetup({ AIza_a: "ok", "AIza_a gemini-pro": 429 }, []);
-  assert.equal(await chosen.ask({ model: "gemini-pro" }), "ok");
-  assert.deepEqual(chosen.calls.map((call) => call.model), ["gemini-pro", LIGHT]);
-  const badKey = backupSetup({ AIza_a: 401, gsk_b: "ok" }, ["gsk_b"]);
+  const chosen = await backupSetup({ AIza_a: "ok", "AIza_a models/gemini-9-pro": 429 }, [], GEMINI);
+  assert.equal(await chosen.ask({ model: "models/gemini-9-pro" }), "ok");
+  assert.deepEqual(chosen.calls.map((call) => call.model), ["models/gemini-9-pro", LIGHT]);
+  const badKey = await backupSetup({ AIza_a: 401, gsk_b: "ok" }, ["gsk_b"], GEMINI);
   assert.equal(await badKey.ask(), "ok");
   assert.deepEqual(badKey.calls.map((call) => call.key), ["AIza_a", "gsk_b"], "a bad key is not tried with another model");
   // Nobody is left to take over, so the last one keeps its time until the message's own limit.
-  const last = backupSetup({ AIza_a: "silent" }, []);
+  const last = await backupSetup({ AIza_a: "silent" }, [], GEMINI);
   const stop = new AbortController();
-  setTimeout(() => stop.abort(new Error("90 seconds")), 80);
+  setTimeout(() => stop.abort(new Error("90 seconds")), 120);
   await assert.rejects(last.ask({ signal: stop.signal }), /90 seconds/);
   assert.equal(last.calls.length, 2);
 });
 
+test("models are ranked from the provider's own list", () => {
+  const ids = (...names) => names.map((id) => ({ id }));
+  assert.deepEqual(rankModels(ids("gpt-9", "gpt-8-mini", "gpt-9-mini", "gpt-9-nano", "gpt-9-mini-tts", "text-embedding-9-small"), "gpt-9"),
+    ["gpt-9-mini", "gpt-9", "gpt-9-nano", "gpt-8-mini"]);
+  assert.deepEqual(rankModels(ids("claude-opus-9", "claude-haiku-4-5-20251001", "claude-haiku-4-6-20260101")), ["claude-haiku-4-6-20260101", "claude-haiku-4-5-20251001"], "never a costly model by itself");
+  assert.deepEqual(rankModels(ids("only-model")), ["only-model"]);
+  const priced = (id, prompt, tools = true) => ({ id, pricing: { prompt, completion: prompt }, supported_parameters: tools ? ["tools"] : [] });
+  assert.deepEqual(rankModels([priced("a/x-mini", "0.1"), priced("b/y:free", "0"), priced("c/z:free", "0", false)], "gone/model:free"), ["b/y:free"]);
+});
+
+test("a provider that does not list its models still gets the suggested one", async () => {
+  const models = new Models({ storage: { getItem: () => null, setItem() {} }, fetch: async () => { throw new Error("blocked"); } });
+  assert.deepEqual(await models.forKey({ key: "k", router: "https://x.test", model: "site", usual: "site" }), ["site"]);
+});
+
 test("listening: an answer that has started is never cut off, and only Gemini gets the extra setting", async () => {
-  const { backups } = backupSetup({}, []);
+  const { backups } = await backupSetup({}, []);
   const bodies = [];
   const scope = { fetch: async (_url, init) => {
     bodies.push(JSON.parse(init.body));

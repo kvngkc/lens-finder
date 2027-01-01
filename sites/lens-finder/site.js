@@ -2,6 +2,7 @@
 import { mountAssistant } from "./core/assistant.js";
 import { finder } from "./js/app.js";
 import { BackupKeys, drawBackupKeys } from "./js/backup-keys.js";
+import { bare } from "./js/models.js";
 import { LiveView } from "./js/live-view.js";
 import { trimEvent, KINDS } from "./js/live-state.js";
 
@@ -136,21 +137,39 @@ if (booted) {
   const [{ LlmClient }, { providerForApiKey }] = await Promise.all([import("./runtime/llm.js"), import("./runtime/ui.js")]);
   let storage = { getItem: () => null, setItem: () => { throw new Error("No storage"); } };
   try { storage = window.localStorage; } catch {}
-  const backups = new BackupKeys({ providerFor: providerForApiKey, storage });
+  const backups = new BackupKeys({ providerFor: providerForApiKey, storage, fetch: window.fetch.bind(window) });
   // Changing to another model or key is silent. Only a visitor with nothing left is told.
   backups.onNoBackup = () => {
     const line = document.createElement("div");
     line.className = "ns-msg bot";
-    line.textContent = "A backup key from another AI provider can take over when this happens.";
+    line.textContent = "Your key could not answer with any model I tried. Wait a little and ask again, or add another key.";
     const choices = document.createElement("div");
     choices.className = "choices";
-    choices.append(chatButton("Add a backup key", () => showSetup($("#backup-keys"))));
+    choices.append(chatButton("Add another key", () => showSetup($("#backup-keys"))));
     line.append(choices);
     $("#ns-msgs").append(line);
   };
   backups.listen(window);
   backups.attach(LlmClient);
   drawBackupKeys($("#backup-keys"), backups, () => booted.engine.byokKey);
+  // The settings form suggests a model by name. Keep it only if the key really has it. A key
+  // the page does not know is sent nowhere until the visitor types its provider's address.
+  const [keyBox, addressBox, modelBox] = ["#ns-key", "#ns-router", "#ns-model"].map($);
+  const fitModel = async (router, usual) => {
+    const key = keyBox.value.trim();
+    if (!key || !/^https:/.test(router)) return;
+    const list = await backups.models.list({ key, router });
+    const has = (id) => list.some((item) => bare(item.id) === bare(id));
+    if (!list || keyBox.value.trim() !== key || (modelBox.value && has(modelBox.value))) return;
+    [modelBox.value] = await backups.models.forKey({ key, router, usual });
+  };
+  let soon;
+  keyBox.addEventListener("input", () => {
+    const provider = providerForApiKey(keyBox.value);
+    clearTimeout(soon);
+    if (provider) soon = setTimeout(() => fitModel(provider.router, provider.model), 300);
+  });
+  addressBox.addEventListener("change", () => fitModel(addressBox.value.trim(), ""));
 }
 booted?.trace.addEventListener("event", ({ detail }) => passOn(detail));
 // For making example-run.json from a real run (see README.md). It never leaves this tab.

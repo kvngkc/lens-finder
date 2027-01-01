@@ -1,20 +1,22 @@
-// Backup AI models and keys. When the visitor's AI account refuses a call (a limit, a bad key,
-// an outage) or stays silent, the same call goes to the next one: first the other Gemini model
-// on the same Google key, which has its own limit, then the keys they added. The organisers'
-// runtime stays unchanged: this wraps its one model call. Keys stay in this browser.
+// Keeps one good key working, and lets other keys stand in. When a model refuses a call (a limit,
+// an outage) or stays silent, the same call goes to the next model the same key can use
+// (models.js), then to any other key the visitor added. The organisers' runtime stays
+// unchanged: this wraps its one model call. Keys stay in this browser.
+import { Models, bare } from "./models.js";
 
 const STORE = "lens-finder-backup-keys";
 const MINUTE = 60000;
 const GOOGLE = "generativelanguage.googleapis.com";
-const LIGHT_MODEL = "models/gemini-3.5-flash-lite";
-const LIGHT_NAME = "Gemini 3.5 Flash-Lite";
 /** A message has 90 seconds for about eight calls in a row, so one silent call may not take them all. */
 export const SILENCE = 12000;
-const bare = (model) => String(model || "").replace(/^models\//, "");
+
+/** Refusals that can mean "not with this model", such as one that is gone or has no tools. */
+const WRONG_MODEL = [400, 404, 422];
 
 /** How long to leave a key alone after this refusal, or 0 when another key would not help. */
 export function restTime(status) {
   if (status === 401 || status === 402 || status === 403) return 60 * MINUTE;
+  if (status === 404) return 60 * MINUTE;
   if (status === 429) return 10 * MINUTE;
   if (status === 413 || status >= 500) return MINUTE;
   return 0;
@@ -38,18 +40,25 @@ export function fitMessages(messages, router, isOwn = () => true) {
   });
 }
 
+export const NEEDS_ADDRESS = "The page cannot tell whose key this is. Add the provider's API address below.";
+
 export class BackupKeys {
   /** providerFor(key) returns {name, router, model} or null, as the runtime's own does. */
-  constructor({ providerFor, storage, now = () => Date.now(), silence = SILENCE }) {
+  constructor({ providerFor, storage, fetch, now = () => Date.now(), silence = SILENCE }) {
+    this.models = new Models({ storage, fetch });
+    this.proven = new Set();
     Object.assign(this, { providerFor, storage, now, silence, resting: new Map(), signedBy: new Map(), watches: new WeakMap(), onNoBackup: null });
   }
 
   list() {
     let keys = [];
     try { keys = JSON.parse(this.storage.getItem(STORE) || "[]"); } catch {}
-    return (Array.isArray(keys) ? keys : []).flatMap((key) => {
+    // A key is saved alone, or with its web address when the page cannot tell whose it is.
+    return (Array.isArray(keys) ? keys : []).flatMap((saved) => {
+      const { key, router } = typeof saved === "string" ? { key: saved } : saved || {};
+      if (key && router) return [{ key, router, name: new URL(router).host, usual: "", saved }];
       const provider = this.providerFor(key);
-      return provider ? [{ key, name: provider.name, router: provider.router, model: provider.model }] : [];
+      return provider ? [{ key, router: provider.router, name: provider.name, usual: provider.model, saved }] : [];
     });
   }
 
@@ -57,18 +66,27 @@ export class BackupKeys {
     try { this.storage.setItem(STORE, JSON.stringify(keys)); return true; } catch { return false; }
   }
 
-  /** Returns what went wrong, or "" when the key was added. */
-  add(text, keyInUse = "") {
+  /** Returns what went wrong, or "" when the key was added. address is for a key the page does not know. */
+  async add(text, { keyInUse = "", address = "" } = {}) {
     const key = text.trim();
-    const keys = this.list().map((item) => item.key);
+    const items = this.list();
     if (!key) return "Paste a key first.";
-    if (!this.providerFor(key)) return "This page does not know that kind of key. Use one from OpenRouter, Groq, Google AI Studio, OpenAI, Anthropic or Otari.";
-    if (key === keyInUse || keys.includes(key)) return "That key is already in use here.";
-    return this.save([...keys, key]) ? "" : "This browser did not let the page keep the key.";
+    if (key === keyInUse || items.some((item) => item.key === key)) return "That key is already in use here.";
+    let saved = key;
+    if (!this.providerFor(key)) {
+      if (!address.trim()) return NEEDS_ADDRESS;
+      let url = null;
+      try { url = new URL(address.trim()); } catch {}
+      if (url?.protocol !== "https:") return "The address must start with https://";
+      const router = (url.origin + url.pathname).replace(/\/$/, "");
+      if (!await this.models.list({ key, router })) return "That address did not accept the key. Check both. It often ends in /v1.";
+      saved = { key, router };
+    }
+    return this.save([...items.map((item) => item.saved), saved]) ? "" : "This browser did not let the page keep the key.";
   }
 
   remove(index) {
-    this.save(this.list().map((item) => item.key).filter((_, at) => at !== index));
+    this.save(this.list().map((item) => item.saved).filter((_, at) => at !== index));
   }
 
   /** A bad key rests with all its models. A limit or an outage rests only that model. */
@@ -79,18 +97,6 @@ export class BackupKeys {
   rest({ key, model }, status) {
     const name = [401, 402, 403].includes(status) ? key : `${key} ${bare(model)}`;
     this.resting.set(name, this.now() + (status ? restTime(status) : 5 * MINUTE));
-  }
-
-  /**
-   * A Google key is good for two models, each with its own limit. The lighter one answered in
-   * about a second in a real run where the usual one stayed silent, so it goes first, unless
-   * the visitor chose a model themselves.
-   */
-  withLightModel(item) {
-    if (!item.router.includes(GOOGLE) || bare(item.model) === bare(LIGHT_MODEL)) return [item];
-    const light = { ...item, model: LIGHT_MODEL, name: LIGHT_NAME };
-    const usual = bare(this.providerFor(item.key)?.model) === bare(item.model);
-    return usual ? [light, item] : [item, light];
   }
 
   /**
@@ -140,9 +146,10 @@ export class BackupKeys {
     const chat = LlmClient.prototype.chat;
     LlmClient.prototype.chat = async function chatWithBackups(call) {
       if (this.mock || this.publisherFunded) return chat.call(this, call);
-      const own = { client: this, key: this.apiKey, router: this.baseUrl, model: call.model, name: backups.providerFor(this.apiKey)?.name || "Your AI account" };
+      const provider = backups.providerFor(this.apiKey);
+      const own = { client: this, key: this.apiKey, router: this.baseUrl, model: call.model, usual: provider?.router === this.baseUrl ? provider.model : "", name: provider?.name || "Your AI account" };
       const added = backups.list().filter((item) => item.key !== this.apiKey);
-      const all = [own, ...added].flatMap((item) => backups.withLightModel(item));
+      const all = (await Promise.all([own, ...added].map(async (item) => (await backups.models.forKey(item)).map((model) => ({ ...item, model }))))).flat();
       const awake = all.filter((item) => !backups.rests(item));
       const queue = awake.length ? awake : all;
       let refused = null;
@@ -158,15 +165,18 @@ export class BackupKeys {
             const signature = made.extra_content?.google?.thought_signature;
             if (signature) backups.signedBy.set(signature, bare(item.model));
           }
+          backups.proven.add(`${item.key} ${item.model}`);
+          backups.models.worked(item);
           return answer;
         } catch (error) {
           // A refused backup never hides why the first key failed.
           const status = error?.status || 0;
-          const passOn = restTime(status) || error?.silent;
+          const rests = restTime(status) || error?.silent;
+          const passOn = rests || (WRONG_MODEL.includes(status) && !backups.proven.has(`${item.key} ${item.model}`));
           if (call.signal?.aborted || (!passOn && !refused)) throw error;
-          if (passOn) backups.rest(item, status);
+          if (rests) backups.rest(item, status);
           if ([401, 402, 403].includes(status)) badKeys.add(item.key);
-          tried.push(`${item.name}${status ? ` (HTTP ${status})` : error?.silent ? " (no answer)" : ""}`);
+          tried.push(`${item.name} ${bare(item.model)}${status ? ` (HTTP ${status})` : error?.silent ? " (no answer)" : ""}`);
           refused ||= error;
         }
       }
@@ -177,12 +187,12 @@ export class BackupKeys {
   }
 }
 
-/** The small form under the chat. keyInUse() returns the key the assistant runs on now. */
+/** The small form in the settings. keyInUse() returns the key the assistant runs on now. */
 export function drawBackupKeys(root, backups, keyInUse) {
   const find = (selector) => root.querySelector(selector);
   const draw = () => {
     const items = backups.list();
-    find("summary").textContent = items.length ? `Backup keys: ${items.length} ready` : "Add a backup key";
+    find("summary").textContent = items.length ? `Extra keys: ${items.length} ready` : "Add another key (optional)";
     find("ol").replaceChildren(...items.map((item, index) => {
       const row = document.createElement("li");
       const remove = document.createElement("button");
@@ -195,11 +205,14 @@ export function drawBackupKeys(root, backups, keyInUse) {
       return row;
     }));
   };
-  find("form").addEventListener("submit", (event) => {
+  find("form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const problem = backups.add(find("input").value, keyInUse());
-    find("[role=status]").textContent = problem || "Added. It takes over when the one before it is refused or does not answer.";
-    if (!problem) find("input").value = "";
+    const [key, address] = [find("#backup-key"), find("#backup-address")];
+    find("[role=status]").textContent = "Checking the key…";
+    const problem = await backups.add(key.value, { keyInUse: keyInUse(), address: address.value });
+    find("[role=status]").textContent = problem || "Added. It takes over when your first key cannot answer.";
+    find(".address").hidden = !problem || (find(".address").hidden && problem !== NEEDS_ADDRESS);
+    if (!problem) key.value = address.value = "";
     draw();
   });
   draw();
