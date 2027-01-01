@@ -1,14 +1,17 @@
 // Everything Lens Finder knows during a visit: the typed prescription, the needs and the
 // drafted request. The page and the assistant both work through this one object, so they
 // follow the same rules. It lives in this tab's memory only and is never saved or sent.
-import { LENSES } from "../core/lenses.js";
+import { pairAvailability } from "../core/availability.js";
+import { LENSES, LENS_IDS } from "../core/lenses.js";
 import { matchLenses, NEEDS, NEED_IDS, NOTICE } from "../core/match-lenses.js";
 import { checkPrescription, EYES, EYE_NAMES, showPower, writeEye } from "../core/prescription.js";
+import { RANGE as MCDAVES } from "../ranges/mcdaves.js";
+import { RANGE as LAB } from "../ranges/sample-lab.js";
 
 export const FIELDS = ["sphere", "cylinder", "axis", "add"];
 export const SELLERS = [
-  { id: "mcdaves", name: "McDaves Opticals", page: "{{MCDAVES}}/", about: "Real shop in Lagos. Its prices here are made-up samples.", whatsapp: "2348152346649" },
-  { id: "lab", name: "Sample Lens Lab", page: "{{LAB}}/", about: "Made-up seller for this demo. It cannot take an order.", whatsapp: null },
+  { id: "mcdaves", name: "McDaves Opticals", short: "McDaves", range: MCDAVES, page: "{{MCDAVES}}/", about: "Real shop in Lagos. Its prices here are made-up samples.", whatsapp: "2348152346649" },
+  { id: "lab", name: "Sample Lens Lab", short: "Made-up lab", range: LAB, page: "{{LAB}}/", about: "Made-up seller for this demo. It cannot take an order.", whatsapp: null },
 ];
 const NEXT = {
   numbers: "The form is empty. Ask the visitor to type their numbers on the Prescription page, tap Use a sample there, or write the numbers in this chat.",
@@ -68,8 +71,39 @@ export class Finder {
     return checkPrescription(this.input, this.clock());
   }
 
+  /**
+   * The lenses that fit, each with what every seller lists for both eyes. A lens no seller
+   * lists in these powers goes after the ones that can be had.
+   */
   matches() {
-    return matchLenses(this.check(), this.needs);
+    const match = matchLenses(this.check(), this.needs);
+    if (!match.ok) return match;
+    const lenses = match.lenses.map((lens) => ({ ...lens, sellers: this.availability(lens.id) }));
+    const canGet = (lens) => lens.sellers.some(({ status }) => status === "yes" || status === "listed");
+    const first = lenses[0];
+    lenses.sort((one, two) => canGet(two) - canGet(one));
+    const notes = [...match.notes];
+    if (lenses[0] !== first) notes.unshift(`${first.name} would fit your needs best, but no seller here lists it in your powers.`);
+    return { ...match, lenses, notes };
+  }
+
+  /** What each seller lists for one lens in the visitor's exact powers. Nobody is asked. */
+  availability(lensId) {
+    const rx = this.check();
+    if (!rx.ready || !LENSES[lensId]) return [];
+    return SELLERS.map(({ id, name, short, range }) => ({ id, name, short, ...pairAvailability(range, lensId, rx, LENSES[lensId].near) }));
+  }
+
+  /** How many lens types each seller lists in these powers, for the Prescription page. */
+  supply() {
+    const rx = this.check();
+    if (!rx.ready) return [];
+    const usable = LENS_IDS.filter((id) => !LENSES[id].near || rx.add !== null);
+    const all = usable.map((id) => this.availability(id));
+    return SELLERS.map(({ id, short }, index) => {
+      const count = (status) => all.filter((sellers) => sellers[index].status === status).length;
+      return { id, short, yes: count("yes"), listed: count("listed"), of: usable.length };
+    });
   }
 
   /**
@@ -87,6 +121,7 @@ export class Finder {
       ok: true,
       question: `${lens.name} lenses, strongest power ${showPower(rx.strongest)}${add}: can you make them, sample price, days, and can I keep my frame?`,
       sellers: SELLERS.map(({ name, page, about }) => ({ name, page, about })),
+      page_check: Object.fromEntries(this.availability(lensId).map(({ name, label, why }) => [name, `${label}. ${why}`])),
     };
   }
 
@@ -121,7 +156,7 @@ export class Finder {
       ...(this.needs.length ? [`Needed for: ${this.needs.map((id) => NEEDS[id].toLowerCase()).join(", ")}`] : []),
       ...(answer ? ["", `What the ${seller.name} AI assistant told me (demo, sample price):`, answer] : []),
       "",
-      seller.whatsapp ? "Please check my prescription, then tell me the real price and when it will be ready." : "Please check this with me before I order anywhere.",
+      seller.whatsapp ? "Please check my prescription, confirm you have these exact powers, then tell me the real price and when it will be ready." : "Please check this with me before I order anywhere.",
     ].join("\n");
     return { ok: true, lens: lens.name, seller: seller.name, text, link: `https://wa.me/${seller.whatsapp || ""}?text=${encodeURIComponent(text)}` };
   }
@@ -156,7 +191,10 @@ export class Finder {
       what_numbers_mean: Object.fromEntries(EYES.map((side) => [side, rx.explanation[side].map((line) => `${line.field} ${line.value}: ${line.text}`)])),
       needs: this.needs.map((id) => ({ id, name: NEEDS[id] })),
       all_needs: NEEDS,
-      lenses: match.ok ? match.lenses.map(({ id, name, about, why, watch }) => ({ id, name, about, why, watch })) : [],
+      lenses: match.ok ? match.lenses.map(({ id, name, about, why, watch, sellers }) => ({
+        id, name, about, why, watch,
+        availability: Object.fromEntries(sellers.map((item) => [item.name, [item.label, item.why, item.confirm].filter(Boolean).join(" ").replace(item.label, `${item.label}.`)])),
+      })) : [],
       lens_notes: match.ok ? match.notes : [match.reason],
       request_drafted: this.draft ? `${this.draft.lens} from ${this.draft.seller}` : "no",
       sellers: SELLERS.map(({ name, page, about }) => ({ name, page, about })),

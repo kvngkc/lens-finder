@@ -32,6 +32,15 @@ node tests/browser-run.mjs   # needs Playwright; uses the page and the real agen
 - Prices are made-up samples in dollars. McDaves' follow its real percentages over clear lenses. No real price, no lens brand.
 - No key of ours goes in this repo or on the sites.
 
+## Can these powers be had?
+
+Each seller publishes a range table, `sites/<seller>/range.js`. Lens Finder checks both eyes against it in the page (`core/availability.js`), before any agent is asked, so the prescription goes nowhere. A lens no seller lists in those powers is never the best fit. The sellers' own `check_order` uses the same table.
+
+- **McDaves:** real, from its trade price list of 24 December 2026. Usual range 0.00 to -6.00, single vision listed to -20.00 (anti-glare -16.00), price on request. It is a range, not live stock. The list has no plus powers and no cylinder or addition limits, so the page says those must be confirmed.
+- **Sample Lens Lab:** an invented stock table, to show what a seller that shares its stock looks like.
+
+After changing a range, deploy all three sites.
+
 ## How lenses are matched
 
 One power or two: two only if the prescription has an Add **and** the person wants reading plus anything else.

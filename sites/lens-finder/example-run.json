@@ -24,7 +24,7 @@
    "origin": "127.0.0.1:8080",
    "agent": "lens_guide",
    "status": "running",
-   "t": 2
+   "t": 1
   },
   {
    "phase": "start",
@@ -35,7 +35,7 @@
    "tool": "website_get_prescription",
    "args": {},
    "status": "running",
-   "t": 913
+   "t": 910
   },
   {
    "phase": "end",
@@ -46,9 +46,9 @@
    "tool": "website_get_prescription",
    "args": {},
    "status": "ok",
-   "durationMs": 1.7999999999883585,
-   "resultPreview": "{\"action\":\"http://127.0.0.1:8080/lens_finder#get_prescription\",\"requestId\":\"0d8e4264-3a02-495b-bdeb-ef5af6dd9962:0\",\"status\":\"succeeded\",\"result\":{\"today\":\"Fri Jan 01 2027\",\"typed\":{\"right\":{\"sphere\":\"-2.25\",\"cylinder\":\"-0.50\",\"axis\":\"90\",\"",
-   "t": 915
+   "durationMs": 2,
+   "resultPreview": "{\"action\":\"http://127.0.0.1:8080/lens_finder#get_prescription\",\"requestId\":\"d88c4787-9325-4767-a370-301491fccdc8:0\",\"status\":\"succeeded\",\"result\":{\"today\":\"Fri Jan 01 2027\",\"typed\":{\"right\":{\"sphere\":\"-2.25\",\"cylinder\":\"-0.50\",\"axis\":\"90\",\"",
+   "t": 912
   },
   {
    "phase": "start",
@@ -61,7 +61,7 @@
     "request": "progressive_photochromic, both sellers"
    },
    "status": "running",
-   "t": 1825
+   "t": 1821
   },
   {
    "phase": "start",
@@ -71,7 +71,7 @@
    "origin": "127.0.0.1:8080",
    "agent": "seller_desk",
    "status": "running",
-   "t": 1827
+   "t": 1822
   },
   {
    "phase": "start",
@@ -84,7 +84,7 @@
     "lens": "progressive_photochromic"
    },
    "status": "running",
-   "t": 2737
+   "t": 2730
   },
   {
    "phase": "end",
@@ -97,9 +97,9 @@
     "lens": "progressive_photochromic"
    },
    "status": "ok",
-   "durationMs": 1.900000000023283,
-   "resultPreview": "{\"action\":\"http://127.0.0.1:8080/lens_finder#get_seller_question\",\"requestId\":\"032531c4-ebf0-4a24-8d49-ed89f469a53e:0\",\"status\":\"succeeded\",\"result\":{\"ok\":true,\"question\":\"Progressive photochromic lenses, strongest power -2.75, add +2.00: c",
-   "t": 2739
+   "durationMs": 1.8000000000465661,
+   "resultPreview": "{\"action\":\"http://127.0.0.1:8080/lens_finder#get_seller_question\",\"requestId\":\"3a278bb3-7be8-44b8-86ad-e8d718996bb3:0\",\"status\":\"succeeded\",\"result\":{\"ok\":true,\"question\":\"Progressive photochromic lenses, strongest power -2.75, add +2.00: c",
+   "t": 2732
   },
   {
    "phase": "start",
@@ -112,7 +112,7 @@
     "request": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
    },
    "status": "running",
-   "t": 3649
+   "t": 3642
   },
   {
    "phase": "start",
@@ -125,25 +125,25 @@
     "request": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
    },
    "status": "running",
-   "t": 3650
+   "t": 3643
   },
   {
    "kind": "consent_asked",
    "peerOrigin": "localhost:8081",
    "requestText": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?",
-   "t": 3668
+   "t": 3676
   },
   {
    "kind": "consent_answered",
    "peerOrigin": "localhost:8081",
    "decision": "allow",
-   "t": 3999
+   "t": 3976
   },
   {
    "kind": "consent_asked",
    "peerOrigin": "localhost:8083",
    "requestText": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?",
-   "t": 4001
+   "t": 3978
   },
   {
    "phase": "start",
@@ -153,7 +153,7 @@
    "origin": "127.0.0.1:8080",
    "peerOrigin": "localhost:8081",
    "status": "running",
-   "t": 4097,
+   "t": 4075,
    "requestPayload": {
     "user_message": {
      "text": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
@@ -168,13 +168,13 @@
    "origin": "localhost:8081",
    "agent": "mcdaves_counter",
    "status": "running",
-   "t": 4099
+   "t": 4076
   },
   {
    "kind": "consent_answered",
    "peerOrigin": "localhost:8083",
    "decision": "allow",
-   "t": 4182
+   "t": 4157
   },
   {
    "phase": "start",
@@ -184,7 +184,7 @@
    "origin": "127.0.0.1:8080",
    "peerOrigin": "localhost:8083",
    "status": "running",
-   "t": 4284,
+   "t": 4243,
    "requestPayload": {
     "user_message": {
      "text": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
@@ -199,7 +199,7 @@
    "origin": "localhost:8083",
    "agent": "sample_lab_desk",
    "status": "running",
-   "t": 4286
+   "t": 4244
   },
   {
    "phase": "start",
@@ -214,7 +214,7 @@
     "reading_add": 2
    },
    "status": "running",
-   "t": 5008
+   "t": 4984
   },
   {
    "phase": "end",
@@ -229,9 +229,9 @@
     "reading_add": 2
    },
    "status": "ok",
-   "durationMs": 59.89999999999418,
-   "resultPreview": "{\"action\":\"http://localhost:8081/mcdaves_opticals#check_order\",\"requestId\":\"cc591885-ad4c-49f1-8d1c-f42a64f232b5:0\",\"status\":\"succeeded\",\"result\":{\"ok\":true,\"seller\":\"McDaves Opticals\",\"demo\":\"Real shop in Lagos, Nigeria. Demo page: the pri",
-   "t": 5067
+   "durationMs": 62.5,
+   "resultPreview": "{\"action\":\"http://localhost:8081/mcdaves_opticals#check_order\",\"requestId\":\"3c95b848-51ef-41e5-b52f-11c5b109ad5e:0\",\"status\":\"succeeded\",\"result\":{\"ok\":true,\"seller\":\"McDaves Opticals\",\"demo\":\"Real shop in Lagos, Nigeria. Demo page: the pri",
+   "t": 5047
   },
   {
    "phase": "start",
@@ -246,7 +246,7 @@
     "reading_add": 2
    },
    "status": "running",
-   "t": 5195
+   "t": 5151
   },
   {
    "phase": "end",
@@ -261,9 +261,9 @@
     "reading_add": 2
    },
    "status": "ok",
-   "durationMs": 64.39999999999418,
-   "resultPreview": "{\"action\":\"http://localhost:8083/sample_lens_lab#check_order\",\"requestId\":\"31e996bc-8f44-40fc-8938-d990eecc7b3b:0\",\"status\":\"succeeded\",\"result\":{\"ok\":true,\"seller\":\"Sample Lens Lab\",\"demo\":\"Made-up seller for this demo. It does not exist a",
-   "t": 5259
+   "durationMs": 61.699999999953434,
+   "resultPreview": "{\"action\":\"http://localhost:8083/sample_lens_lab#check_order\",\"requestId\":\"06a680a8-e2d0-4eaf-9679-c608573081ce:0\",\"status\":\"succeeded\",\"result\":{\"ok\":true,\"seller\":\"Sample Lens Lab\",\"demo\":\"Made-up seller for this demo. It does not exist a",
+   "t": 5212
   },
   {
    "phase": "end",
@@ -273,8 +273,8 @@
    "origin": "localhost:8081",
    "agent": "mcdaves_counter",
    "status": "ok",
-   "durationMs": 1880,
-   "t": 5979
+   "durationMs": 1879.0999999998603,
+   "t": 5955
   },
   {
    "phase": "note",
@@ -283,7 +283,7 @@
    "origin": "localhost:8081",
    "agent": "mcdaves_counter",
    "text": "McDaves Opticals: yes, we can make progressive photochromic lenses at that power. $50 (made-up sample price). 2 to 5 business days after your frame arrives. You keep your own frame. We change the lenses.",
-   "t": 5980
+   "t": 5956
   },
   {
    "phase": "end",
@@ -293,9 +293,9 @@
    "origin": "127.0.0.1:8080",
    "peerOrigin": "localhost:8081",
    "status": "ok",
-   "durationMs": 1883.3999999999942,
+   "durationMs": 1882.5,
    "responsePreview": "McDaves Opticals: yes, we can make progressive photochromic lenses at that power. $50 (made-up sample price). 2 to 5 business days after your frame arrives. You keep your own frame. We change the lenses.",
-   "t": 5980,
+   "t": 5957,
    "requestPayload": {
     "user_message": {
      "text": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
@@ -313,9 +313,9 @@
     "request": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
    },
    "status": "ok",
-   "durationMs": 2331.7000000000116,
+   "durationMs": 2315.5999999998603,
    "resultPreview": "{\"cruse\":1,\"text\":\"McDaves Opticals: yes, we can make progressive photochromic lenses at that power. $50 (made-up sample price). 2 to 5 business days after your frame arrives. You keep your own frame. We change the lenses.\",\"presentation\":n",
-   "t": 5981
+   "t": 5957
   },
   {
    "phase": "end",
@@ -325,8 +325,8 @@
    "origin": "localhost:8083",
    "agent": "sample_lab_desk",
    "status": "ok",
-   "durationMs": 1882.7999999999884,
-   "t": 6169
+   "durationMs": 1877.3000000000466,
+   "t": 6121
   },
   {
    "phase": "note",
@@ -335,7 +335,7 @@
    "origin": "localhost:8083",
    "agent": "sample_lab_desk",
    "text": "Sample Lens Lab: yes, we can make progressive photochromic lenses at that power. $46 (made-up sample price). 7 to 10 business days. You cannot keep your own frame. This made-up lab only sells lenses already fitted in its own frames.",
-   "t": 6170
+   "t": 6122
   },
   {
    "phase": "end",
@@ -345,9 +345,9 @@
    "origin": "127.0.0.1:8080",
    "peerOrigin": "localhost:8083",
    "status": "ok",
-   "durationMs": 1886.5,
+   "durationMs": 1880.4000000001397,
    "responsePreview": "Sample Lens Lab: yes, we can make progressive photochromic lenses at that power. $46 (made-up sample price). 7 to 10 business days. You cannot keep your own frame. This made-up lab only sells lenses already fitted in its own frames.",
-   "t": 6171,
+   "t": 6123,
    "requestPayload": {
     "user_message": {
      "text": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
@@ -365,9 +365,9 @@
     "request": "Progressive photochromic lenses, strongest power -2.75, add +2.00: can you make them, sample price, days, and can I keep my frame?"
    },
    "status": "ok",
-   "durationMs": 2521.2000000000116,
+   "durationMs": 2480.5,
    "resultPreview": "{\"cruse\":1,\"text\":\"Sample Lens Lab: yes, we can make progressive photochromic lenses at that power. $46 (made-up sample price). 7 to 10 business days. You cannot keep your own frame. This made-up lab only sells lenses already fitted in its ",
-   "t": 6171
+   "t": 6124
   },
   {
    "phase": "end",
@@ -377,8 +377,8 @@
    "origin": "127.0.0.1:8080",
    "agent": "seller_desk",
    "status": "ok",
-   "durationMs": 5254.8000000000175,
-   "t": 7081
+   "durationMs": 5210.90000000014,
+   "t": 7033
   },
   {
    "phase": "note",
@@ -387,7 +387,7 @@
    "origin": "127.0.0.1:8080",
    "agent": "seller_desk",
    "text": "McDaves Opticals: yes, we can make progressive photochromic lenses at that power. $50 (made-up sample price). 2 to 5 business days after your frame arrives. You keep your own frame. We change the lenses.\nSample Lens Lab: yes, we can make progressive photochromic lenses at that power. $46 (made-up sample price). 7 to 10 business days. You cannot keep your own frame. This made-up lab only sells lenses already fitted in its own frames.",
-   "t": 7082
+   "t": 7034
   },
   {
    "phase": "end",
@@ -400,9 +400,9 @@
     "request": "progressive_photochromic, both sellers"
    },
    "status": "ok",
-   "durationMs": 5257.799999999988,
+   "durationMs": 5213.09999999986,
    "resultPreview": "{\"cruse\":1,\"text\":\"McDaves Opticals: yes, we can make progressive photochromic lenses at that power. $50 (made-up sample price). 2 to 5 business days after your frame arrives. You keep your own frame. We change the lenses.\\nSample Lens Lab:",
-   "t": 7083
+   "t": 7034
   },
   {
    "phase": "end",
@@ -412,8 +412,8 @@
    "origin": "127.0.0.1:8080",
    "agent": "lens_guide",
    "status": "ok",
-   "durationMs": 7995.600000000006,
-   "t": 7997
+   "durationMs": 7942.300000000047,
+   "t": 7944
   },
   {
    "phase": "note",
@@ -422,7 +422,7 @@
    "origin": "127.0.0.1:8080",
    "agent": "lens_guide",
    "text": "Progressive photochromic fits you best: far and reading in one pair with no line, and it turns dark in the sun.\n\nBoth sellers can make it. Prices are made-up samples.\n\n| | McDaves Opticals | Sample Lens Lab (made up) |\n|---|---|---|\n| Sample price | $50 | $46 |\n| Time | 2 to 5 business days after your frame arrives | 7 to 10 business days |\n| Keep your frame | Yes | No |\n\nLens Finder can make mistakes. Check this with your optician before you order.",
-   "t": 7999
+   "t": 7945
   },
   {
    "phase": "end",
@@ -432,9 +432,9 @@
    "origin": "127.0.0.1:8080",
    "input": "Which lenses fit me, and what do the sellers say?",
    "status": "ok",
-   "durationMs": 7999.3000000000175,
+   "durationMs": 7945.40000000014,
    "answerPreview": "Progressive photochromic fits you best: far and reading in one pair with no line, and it turns dark in the sun.\n\nBoth sellers can make it. Prices are made-up samples.\n\n| | McDaves Opticals | Sample Lens Lab (made up) |\n|---|---|---|\n| Sample price | $50 | $46 |\n| Time | 2 to 5 business days after yo",
-   "t": 7999
+   "t": 7945
   }
  ]
 }

@@ -21,7 +21,12 @@ function row(cells) {
 }
 
 for (const lens of shopFacts(SHOP).lenses) {
-  $("#prices").append(row([lens.name, lens.about, SHOP.prices[lens.id] === null ? "Ask us" : `$${SHOP.prices[lens.id]}`]));
+  const line = row([lens.name, lens.about, SHOP.prices[lens.id] === null ? "Ask us" : `$${SHOP.prices[lens.id]}`]);
+  const powers = document.createElement("p");
+  powers.className = "powers";
+  powers.textContent = lens.powers;
+  line.children[1].append(powers);
+  $("#prices").append(line);
 }
 for (const id of LENS_IDS) {
   const option = document.createElement("option");
@@ -43,7 +48,7 @@ $("#order-form").addEventListener("submit", (event) => {
   const answer = checkOrder(SHOP, { lens: $("#order-lens").value, strongest_power: read.strongest, reading_add: read.add ?? undefined });
   const verdict = { yes: "Yes, we can make it.", no: "No, we cannot make it.", "ask first": "Ask us first." }[answer.can_make];
   out.textContent = answer.can_make === "yes"
-    ? `${verdict} ${answer.sample_price}. ${answer.time}. ${answer.own_frame}`
+    ? `${verdict} ${answer.availability}. ${answer.sample_price}. ${answer.time}. ${answer.own_frame}`
     : `${verdict} ${answer.why}`;
 });
 

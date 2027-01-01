@@ -103,6 +103,28 @@ function drawLensBar(rx, match) {
   $("#lens-action").onclick = () => (best ? askFor(best.id) : (location.hash = "#prescription"));
 }
 
+// One line per seller: a mark, what it lists for these powers, and each eye if they differ.
+function sellerLines(sellers) {
+  const list = make("ul", "supply");
+  for (const item of sellers) {
+    const line = make("li", item.status);
+    line.append(make("strong", "", `${item.short}: ${item.label.toLowerCase()}`));
+    const eyes = item.same ? "" : `${EYES.map((side) => `${EYE_NAMES[side]}: ${item.eyes[side].label.toLowerCase()}`).join(". ")}. `;
+    line.append(make("span", "", `${eyes}${item.why}${item.confirm ? ` ${item.confirm}` : ""}`));
+    list.append(line);
+  }
+  return list;
+}
+
+// On the Prescription page, by the button: can these powers be had at all?
+function drawSupply() {
+  const supply = finder.supply();
+  const words = supply.map(({ short, yes, listed, of }) => `${short} ${yes ? `${yes} of ${of}` : listed ? `${listed} of ${of}, price on request` : "ask first"}`);
+  $("#supply").hidden = !supply.length;
+  $("#supply").className = supply.every(({ yes }) => yes) ? "ready" : "notice";
+  $("#supply").textContent = `Lens types listed in your powers: ${words.join(", ")}.`;
+}
+
 function drawLenses(rx) {
   const match = finder.matches();
   drawLensBar(rx, match);
@@ -113,7 +135,7 @@ function drawLenses(rx) {
   const cards = match.lenses.map((lens, index) => {
     const card = make("article", index ? "lens" : "lens best");
     const words = make("div", "lens-words");
-    words.append(make("h3", "", lens.name), make("p", "lens-about", lens.about));
+    words.append(make("h3", "", lens.name), make("p", "lens-about", lens.about), sellerLines(lens.sellers));
     const why = make("ul", "why");
     lens.why.forEach((reason) => why.append(make("li", "", reason)));
     words.append(why);
@@ -165,6 +187,7 @@ function draw(source) {
   drawCaption(rx);
   drawMeaning(rx);
   drawChecks(rx);
+  drawSupply();
   drawLenses(rx);
   drawRequest();
   drawShared(rx);

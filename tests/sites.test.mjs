@@ -335,11 +335,44 @@ test("each seller answers from its own limits", async () => {
   assert.equal(mcdaves.check({ lens: "clear", strongest_power: -6 }).can_make, "yes");
   assert.equal(mcdaves.check({ lens: "clear", strongest_power: -6.25 }).can_make, "ask first");
   assert.equal(mcdaves.check({ lens: "clear", strongest_power: -6.25 }).sample_price, "Ask the seller");
-  assert.equal(lab.check({ lens: "clear", strongest_power: 8 }).can_make, "yes");
+  assert.match(mcdaves.check({ lens: "clear", strongest_power: -6.25 }).why, /up to -20\.00/);
+  assert.equal(mcdaves.check({ lens: "clear", strongest_power: 1 }).can_make, "ask first");
+  assert.deepEqual([lab.check({ lens: "clear", strongest_power: 8 }).availability, lab.check({ lens: "clear", strongest_power: 8 }).time], ["Made to order", "14 to 20 business days"]);
   assert.equal(lab.check({ lens: "clear", strongest_power: 8.25 }).can_make, "ask first");
   assert.equal(lab.check({ lens: "bifocal", strongest_power: -2, reading_add: 2 }).can_make, "no");
   assert.equal(mcdaves.check({ lens: "progressive", strongest_power: -2 }).can_make, "no");
   assert.equal(mcdaves.check({ lens: "progressive", strongest_power: -2, reading_add: 2 }).sample_price, "Ask the seller");
+});
+
+test("availability is checked for each eye, before anyone is asked", () => {
+  const finder = filled();
+  const at = (lens) => Object.fromEntries(finder.availability(lens).map((item) => [item.id, item]));
+  assert.deepEqual([at("clear").mcdaves.label, at("clear").lab.label], ["In its usual range", "In stock"]);
+  assert.match(at("clear").mcdaves.confirm, /no cylinder limits/);
+  assert.equal(at("bifocal").lab.status, "no");
+  assert.match(finder.getState().lenses[0].availability["McDaves Opticals"], /^In its usual range\. .*confirms stock/);
+  // One eye decides: a strong left lens, or a plus one the list does not cover.
+  finder.setPrescription({ left: { sphere: "-7.00" } });
+  assert.deepEqual([at("clear").mcdaves.status, at("clear").mcdaves.same, at("clear").mcdaves.eyes.right.status], ["listed", false, "yes"]);
+  assert.equal(at("clear").lab.label, "Made to order");
+  finder.setPrescription({ left: { sphere: "+1.00" } });
+  assert.match(at("clear").mcdaves.why, /minus powers only/);
+  assert.match(JSON.stringify(finder.sellerQuestion("clear").page_check), /Ask first/);
+  // A sold out power, and a cylinder past the shelf, are made to order.
+  finder.setPrescription({ left: { sphere: "-3.25" } });
+  assert.deepEqual([at("anti_glare").lab.label, at("clear").lab.label], ["Made to order", "In stock"]);
+  finder.setPrescription({ left: { sphere: "-3.00", cylinder: "-2.25", axis: "90" } });
+  assert.equal(at("clear").lab.label, "Made to order");
+});
+
+test("a lens nobody lists in these powers is never the best fit", () => {
+  const finder = filled();
+  finder.setPrescription({ right: { sphere: "-9.00", cylinder: "", axis: "" }, left: { sphere: "-9.00" } });
+  finder.setNeeds(["sun", "blue"]);
+  const { lenses, notes } = finder.matches();
+  assert.deepEqual(lenses.map((lens) => lens.id), ["photochromic", "photochromic_blue_cut"]);
+  assert.match(notes[0], /Photochromic blue cut would fit/);
+  assert.deepEqual(finder.supply().map(({ yes, listed }) => [yes, listed]), [[0, 4], [0, 0]]);
 });
 
 test("no published page says anything McDaves does not allow", async () => {

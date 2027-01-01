@@ -38,6 +38,8 @@ async function build(name) {
   if (seller) await cp(path.join(ROOT, "seller"), out, { recursive: true, filter: skip });
   await cp(source, out, { recursive: true, filter: skip });
   await cp(path.join(ROOT, "core"), path.join(out, "core"), { recursive: true });
+  // Lens Finder checks powers in the page with the very tables the sellers publish.
+  if (!seller) for (const id of ["mcdaves", "sample-lab"]) await cp(path.join(ROOT, "sites", id, "range.js"), path.join(out, "ranges", `${id}.js`));
   const font = name === "mcdaves" ? "archivo" : "atkinson";
   for (const file of [`${font}.woff2`, `${font}-OFL.txt`]) await cp(path.join(ROOT, "fonts", file), path.join(out, "fonts", file));
 

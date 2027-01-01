@@ -126,9 +126,11 @@ try {
   assert.equal(await page.inputValue("#right-sphere"), "2.25");
   await shot(page, "2-fix");
   await page.click("#sample");
+  assert.match(await page.textContent("#supply"), /listed in your powers: McDaves 10 of 10, Made-up lab 8 of 10/);
   await shot(page, "3-sharp");
   await page.click('nav a[href="#lenses"]');
   assert.match(await page.textContent("#lens-list"), /Progressive photochromic/);
+  assert.match(await page.textContent(".lens.best .supply"), /McDaves: in its usual range[^]*Made-up lab: in stock/);
   await shot(page, "3-lenses");
   await page.locator("#lens-list button").first().click();
   await page.locator("#sellers h1").waitFor();

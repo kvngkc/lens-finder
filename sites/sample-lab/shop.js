@@ -1,9 +1,11 @@
 // A made-up seller, so Lens Finder has two sellers to compare. Nothing here is real.
+import { RANGE } from "./range.js";
+
 export const SHOP = {
   name: "Sample Lens Lab",
   demo: "Made-up seller for this demo. It does not exist and cannot take an order.",
   page: "{{LAB}}/",
-  maxPower: 8,
+  range: RANGE,
   time: "7 to 10 business days",
   ownFrame: "You cannot keep your own frame. This made-up lab only sells lenses already fitted in its own frames.",
   priceNote: "Made-up sample prices in dollars.",
@@ -21,7 +23,7 @@ export const SHOP = {
     what_we_do: "A made-up lens lab that answers questions for the Lens Finder demo.",
     eye_tests: "None.",
     time: "7 to 10 business days",
-    strong_powers: "Stronger than 8.00: ask first.",
+    strong_powers: "In stock from -6.00 to +4.00. Made to order up to 8.00, in 14 to 20 business days. Stronger: ask first.",
     not_made: "Bifocal lenses.",
     contact: "None. This seller is not real.",
   },

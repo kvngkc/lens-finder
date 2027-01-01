@@ -9,7 +9,7 @@ export function sellerActions(sharing = {}) {
   return [
     {
       name: "get_shop",
-      description: "Read this seller's facts: what it does, where it is, hours, how long lenses take, own frames, contact, and every lens it makes with its made-up sample price. Changes nothing. Call it for questions about the shop or the list of lenses.",
+      description: "Read this seller's facts: what it does, where it is, hours, how long lenses take, own frames, contact, and every lens it makes with the powers it lists and its made-up sample price. Changes nothing. Call it for questions about the shop or the list of lenses.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => shopFacts(SHOP),
@@ -17,7 +17,7 @@ export function sellerActions(sharing = {}) {
     },
     {
       name: "check_order",
-      description: "Check one lens type against this seller's own rules. Returns can_make (yes, no or ask first) with why, the made-up sample price, the time, and whether the customer keeps their own frame. Changes nothing and orders nothing. Call it whenever someone asks if this seller can make a lens, its price or its time.",
+      description: "Check one lens type against this seller's own rules. Returns can_make (yes, no or ask first), availability and why, the made-up sample price, the time, and whether the customer keeps their own frame. Changes nothing and orders nothing. Call it whenever someone asks if this seller can make a lens, its price or its time.",
       effect: "read",
       inputSchema: {
         type: "object",
