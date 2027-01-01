@@ -7,13 +7,18 @@ import { checkPrescription, EYES, EYE_NAMES, showPower, writeEye } from "../core
 
 export const FIELDS = ["sphere", "cylinder", "axis", "add"];
 export const SELLERS = [
-  { name: "McDaves Opticals", page: "{{MCDAVES}}/", about: "Real shop in Lagos. Its prices here are made-up samples.", whatsapp: "2348152346649" },
-  { name: "Sample Lens Lab", page: "{{LAB}}/", about: "Made-up seller for this demo. It cannot take an order.", whatsapp: null },
+  { id: "mcdaves", name: "McDaves Opticals", page: "{{MCDAVES}}/", about: "Real shop in Lagos. Its prices here are made-up samples.", whatsapp: "2348152346649" },
+  { id: "lab", name: "Sample Lens Lab", page: "{{LAB}}/", about: "Made-up seller for this demo. It cannot take an order.", whatsapp: null },
 ];
 const NEXT = {
   numbers: "The form is empty. Ask the visitor to type their numbers on the Prescription page, tap Use a sample there, or write the numbers in this chat.",
   needs: "No need is chosen. Explain the numbers if asked. To match lenses, ask what the glasses are for: far, reading, screens, night driving, sun, or blue cut. They can tick it on the Lenses page or say it in this chat.",
 };
+/** An answer as plain words for WhatsApp: no Markdown marks, and not endless. */
+function plainWords(text, most = 700) {
+  const words = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/^#+\s*/gm, "").replace(/\*\*|__|`/g, "").trim();
+  return words.length > most ? `${words.slice(0, words.lastIndexOf(" ", most))}…` : words;
+}
 const emptyEye = () => ({ sphere: "", cylinder: "", axis: "", add: "" });
 
 export class Finder {
@@ -34,6 +39,7 @@ export class Finder {
   clear(source) {
     this.input = { right: emptyEye(), left: emptyEye(), pd: "", written: "" };
     this.needs = [];
+    this.answers = new Map();
     this.draft = null;
     this.changed(source);
   }
@@ -46,7 +52,8 @@ export class Finder {
       }
     }
     for (const field of ["pd", "written"]) if (change[field] !== undefined) this.input[field] = String(change[field]).trim();
-    // A request written from older numbers must never be sent.
+    // A request written from older numbers, or an answer about them, must never be sent.
+    this.answers.clear();
     this.draft = null;
     this.changed(source);
   }
@@ -83,28 +90,49 @@ export class Finder {
     };
   }
 
-  /** Write the WhatsApp message to McDaves. It is only shown: the visitor sends it. */
-  draftRequest(lensId, source) {
+  /** Keep what a seller's assistant said about a lens, for the message to that seller. */
+  hear({ seller, lens, words }) {
+    this.answers.set(`${seller} ${lens}`, plainWords(words));
+  }
+
+  /**
+   * The WhatsApp message for one seller and lens: the whole prescription and the seller's own
+   * answer. The made-up lab has no number, so its message opens WhatsApp for the visitor to
+   * choose who gets it, such as their optician.
+   */
+  message(lensId, sellerId = "mcdaves") {
     const rx = this.check();
     if (!rx.started) return { ok: false, reason: "Type the numbers from your prescription first." };
     if (!rx.ready) return { ok: false, reason: rx.errors[0].text };
     const lens = LENSES[lensId];
     if (!lens) return { ok: false, reason: "That is not a lens type this page knows." };
     if (lens.near && rx.add === null) return { ok: false, reason: `${lens.name} lenses need a reading addition (Add) on the prescription.` };
-    const seller = SELLERS[0];
+    const seller = SELLERS.find(({ id }) => id === sellerId);
+    const answer = this.answers.get(`${sellerId} ${lensId}`);
     const text = [
-      `Hello ${seller.name}, I used the Lens Finder demo. Please can you put these lenses in my own frame?`,
+      seller.whatsapp
+        ? `Hello ${seller.name}, I used the Lens Finder demo. Please can you put these lenses in my own frame?`
+        : `My lens choice from the Lens Finder demo, with an answer from ${seller.name}, a made-up shop.`,
       "",
       `Lens: ${lens.name}`,
       ...EYES.map((side) => `${EYE_NAMES[side]}: ${writeEye(rx.eyes[side])}`),
       `Eye distance (PD): ${rx.pd === null ? "not measured yet" : `${rx.pd} mm`}`,
       ...(this.input.written ? [`Prescription written: ${this.input.written}`] : []),
+      ...(this.needs.length ? [`Needed for: ${this.needs.map((id) => NEEDS[id].toLowerCase()).join(", ")}`] : []),
+      ...(answer ? ["", `What the ${seller.name} AI assistant told me (demo, sample price):`, answer] : []),
       "",
-      "Please check my prescription, then tell me the real price and when it will be ready.",
+      seller.whatsapp ? "Please check my prescription, then tell me the real price and when it will be ready." : "Please check this with me before I order anywhere.",
     ].join("\n");
-    this.draft = { lens: lens.name, seller: seller.name, text, link: `https://wa.me/${seller.whatsapp}?text=${encodeURIComponent(text)}` };
+    return { ok: true, lens: lens.name, seller: seller.name, text, link: `https://wa.me/${seller.whatsapp || ""}?text=${encodeURIComponent(text)}` };
+  }
+
+  /** Write the WhatsApp message to McDaves. It is only shown: the visitor sends it. */
+  draftRequest(lensId, source) {
+    const { ok, reason, ...draft } = this.message(lensId);
+    if (!ok) return { ok, reason };
+    this.draft = draft;
     this.changed(source);
-    return { ok: true, lens: lens.name, seller: seller.name, message: text, next: "The message is on this site's Sellers page. Nothing was sent. The visitor reads it and sends it on WhatsApp." };
+    return { ok: true, lens: draft.lens, seller: draft.seller, message: draft.text, next: "The message is on this site's Sellers page, and a WhatsApp button appears under your reply. Nothing was sent. The visitor reads it and sends it." };
   }
 
   /** What is still needed before lenses can be matched: "numbers", "needs" or nothing. */

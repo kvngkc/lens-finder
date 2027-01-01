@@ -11,6 +11,7 @@ import { Finder, checkNumbers } from "../dist/lens-finder/js/finder.js";
 import { pageActions } from "../dist/lens-finder/js/actions.js";
 import { applyEvent, newPicture } from "../dist/lens-finder/js/live-state.js";
 import { BackupKeys, fitMessages } from "../dist/lens-finder/js/backup-keys.js";
+import { SellerAnswers } from "../dist/lens-finder/js/answers.js";
 import { Models, rankModels } from "../dist/lens-finder/js/models.js";
 import { LENS_IDS } from "../core/lenses.js";
 
@@ -281,6 +282,28 @@ test("the WhatsApp request holds the whole prescription, and disappears when a n
   assert.equal(finder.draft, null);
   finder.setPrescription({ right: { add: "" }, left: { add: "" } });
   assert.match(finder.draftRequest("progressive").reason, /reading addition/);
+});
+
+test("the WhatsApp message quotes each seller's own answer, and never an old one", async () => {
+  const { partners, events } = JSON.parse(await readFile(new URL("../sites/lens-finder/example-run.json", import.meta.url)));
+  const answers = new SellerAnswers(partners);
+  events.forEach((event) => answers.add(event));
+  assert.equal(answers.lens, "progressive_photochromic");
+  assert.deepEqual(answers.found.map(({ seller, lens }) => [seller, lens]), [["mcdaves", "progressive_photochromic"], ["lab", "progressive_photochromic"]]);
+  const finder = filled();
+  answers.found.forEach((item) => finder.hear(item));
+  const shop = finder.message("progressive_photochromic");
+  assert.match(shop.text, /Right eye: Sphere -2\.25[^]*AI assistant told me \(demo, sample price\):\nMcDaves Opticals: yes[^]*\$50 \(made-up sample price\)[^]*real price/);
+  assert.doesNotMatch(shop.text, /\$46/);
+  const lab = finder.message("progressive_photochromic", "lab");
+  assert.match(lab.text, /made-up shop[^]*\$46/);
+  assert.ok(lab.link.startsWith("https://wa.me/?text="), "the made-up lab gets nobody's number");
+  assert.doesNotMatch(finder.message("anti_glare").text, /told me/, "an answer about another lens is left out");
+  finder.hear({ seller: "mcdaves", lens: "clear", words: `**Yes**, see [our page](https://x.test). ${"word ".repeat(300)}` });
+  assert.match(finder.message("clear").text, /\nYes, see our page \(https:\/\/x\.test\)\./);
+  assert.ok(finder.message("clear").link.length < 2000);
+  finder.setPrescription({ pd: "60" });
+  assert.doesNotMatch(finder.message("progressive_photochromic").text, /told me/);
 });
 
 test("other sites can only check numbers, and nothing is kept", async () => {

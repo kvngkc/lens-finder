@@ -3,6 +3,7 @@ import { mountAssistant } from "./core/assistant.js";
 import { finder } from "./js/app.js";
 import { BackupKeys, drawBackupKeys } from "./js/backup-keys.js";
 import { bare } from "./js/models.js";
+import { SellerAnswers } from "./js/answers.js";
 import { LiveView } from "./js/live-view.js";
 import { trimEvent, KINDS } from "./js/live-state.js";
 
@@ -54,7 +55,9 @@ $("#live-play").addEventListener("click", async () => {
 const waiting = $("#live-waiting");
 const assistantLink = $('nav a[href="#assistant"]');
 const events = [];
+const sellers = new SellerAnswers(PARTNERS);
 function passOn(event) {
+  sellers.add(event);
   if (!KINDS.has(event.kind) || event.phase === "update") return;
   events.push(trimEvent(event));
   view.live(event);
@@ -94,6 +97,41 @@ function chatButton(text, press, plain) {
   return button;
 }
 
+// Under an answer about sellers: one tap opens WhatsApp with the prescription and that
+// seller's own answer already written. The visitor still presses send there.
+function offerContact() {
+  const answer = [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].at(-1);
+  if (!sellers.lens || !answer) return;
+  sellers.found.forEach((item) => finder.hear(item));
+  const heard = (id) => sellers.found.findLast((item) => item.seller === id)?.lens;
+  const links = [["mcdaves", heard("mcdaves") || sellers.lens, "WhatsApp McDaves"], ["lab", heard("lab"), "Share the sample lab's answer"]]
+    .map(([id, lens, label]) => ({ id, label, ...(lens ? finder.message(lens, id) : {}) })).filter((item) => item.ok);
+  sellers.lens = null;
+  if (!links.length) return;
+  const box = document.createElement("div");
+  box.className = "contact";
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.append(...links.map(({ id, label, link }) => {
+    const button = document.createElement("a");
+    button.className = id === "mcdaves" ? "button" : "button plain";
+    Object.assign(button, { href: link, target: "_blank", rel: "noopener noreferrer", textContent: label });
+    return button;
+  }));
+  const note = document.createElement("p");
+  note.textContent = "Your prescription is in the message. Nothing is sent until you press send in WhatsApp.";
+  box.append(choices, note);
+  answer.append(box);
+  $("#ns-msgs").scrollTop = $("#ns-msgs").scrollHeight;
+}
+// A message written from older numbers must not stay one tap away.
+let numbers = "";
+finder.onChange(() => {
+  const now = JSON.stringify([finder.input, finder.needs]);
+  if (now !== numbers) document.querySelectorAll("#ns-msgs .contact").forEach((box) => box.remove());
+  numbers = now;
+});
+
 // The first message for a visitor with no AI account yet.
 function welcome() {
   $("#assistant-status").classList.add("hidden");
@@ -131,6 +169,9 @@ if (booted) {
   const actions = [...document.querySelectorAll('#agent-app [data-ns-slot="chat"] details')].find((item) => /website actions? connected/.test(item.textContent));
   if (actions) $(".agents-panel").append(actions);
   if (!$("#assistant-status").classList.contains("hidden")) welcome();
+  // The runtime marks its input row while it answers. When that ends, the answer is on screen.
+  const row = $("#ns-input").closest("[data-turn-active]") || $("#ns-input").parentElement;
+  new MutationObserver(() => row.dataset.turnActive === "false" && offerContact()).observe(row, { attributeFilter: ["data-turn-active"] });
   // The runtime opens its settings when it needs something, so show them then.
   account().open = false;
   new MutationObserver(() => account().open && showSetup()).observe(account(), { attributeFilter: ["open"] });

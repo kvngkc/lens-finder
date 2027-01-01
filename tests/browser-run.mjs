@@ -156,7 +156,15 @@ try {
   }
   await page.locator("#ns-msgs", { hasText: "Keep your frame" }).waitFor();
   await page.waitForFunction(() => window.lensFinderRun().events.some((event) => event.kind === "run" && event.phase === "end"));
-  await shot(page, "5-chat");
+  const contact = page.locator("#ns-msgs .contact a");
+  await contact.first().waitFor();
+  assert.equal(await contact.count(), 2);
+  const message = new URL(await contact.first().getAttribute("href"));
+  assert.equal(message.pathname, "/2348152346649");
+  assert.match(message.searchParams.get("text"), /Left eye: Sphere -2\.00[^]*told me[^]*\$50/);
+  assert.match(new URL(await contact.last().getAttribute("href")).searchParams.get("text"), /made-up shop[^]*\$46/);
+  await inView(page, "#ns-msgs .contact .plain");
+  await shot(page, "5-chat", false);
   await page.click('nav a[href="#live"]');
   await page.click(".live-mcdaves");
   assert.match(await page.textContent("#live-details"), /\$50 \(made-up sample price\)/);
@@ -319,6 +327,7 @@ try {
   await shot(silent, "10-typing", false);
   for (let card = 0; card < 2; card++) await silent.locator("#ns-msgs .ns-consent-actions button").first().click({ timeout: 20000 });
   await silent.locator("#ns-msgs", { hasText: "Both sellers can make it" }).waitFor();
+  await inView(silent, "#ns-msgs .contact .plain");
   await shot(silent, "10-silent-model", false);
   assert.doesNotMatch(await silent.textContent("#ns-msgs"), /takes over|did not answer/);
   assert.equal(asked.filter((line) => line.includes("flash-lite")).length, 1, "the silent model is asked once");
@@ -332,6 +341,10 @@ try {
   await shot(silent, "13-keyboard", false);
   await silent.setViewportSize({ width: 508, height: 960 });
   await silent.locator("body:not(.typing)").waitFor();
+  await silent.click('nav a[href="#prescription"]');
+  await silent.fill("#pd", "60");
+  assert.equal(await silent.locator(".contact").count(), 0, "new numbers take the old message away");
+  await silent.click('nav a[href="#assistant"]');
   await silent.click("#setup-open");
   await silent.click("#guide-use summary");
   await shot(silent, "12-setup", false);

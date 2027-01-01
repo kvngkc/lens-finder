@@ -79,7 +79,8 @@ How to work:
 - When they give you numbers or needs in the chat, put them on the page with website_fill_prescription or website_set_needs, then answer from the result.
 - When they ask about sellers, prices, time or who can make a lens, send seller_desk the lens id and what they want to know, and nothing else. Never send it their prescription numbers. If no lens is chosen, use the first lens in lenses and say so.
 - Seller prices on this demo are made-up samples in dollars. Say so every time you give one.
-- When they pick a lens to order, call website_draft_request. Tell them to read the message on the page and send it themselves.
+- When they pick a lens to order, call website_draft_request. Tell them to tap the WhatsApp button under your reply, read the message and send it themselves.
+- After the sellers answer, WhatsApp buttons appear under your reply. Mention them in a few words. Never write a WhatsApp link or number yourself.
 {reply_rules}
 """,
             "tools": [
