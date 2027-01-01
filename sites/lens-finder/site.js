@@ -59,6 +59,55 @@ function passOn(event) {
   view.live(event);
 }
 
+// While a phone's keyboard is up, the menu and the small line make room for the chat.
+let tallest = innerHeight;
+let widest = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth !== widest) [tallest, widest] = [0, innerWidth];
+  tallest = Math.max(tallest, innerHeight);
+  const typing = innerWidth <= 760 && innerHeight < tallest * 0.75 && document.activeElement?.id === "ns-input";
+  document.body.classList.toggle("typing", typing);
+  if (typing) $("#ns-msgs").scrollTop = $("#ns-msgs").scrollHeight;
+});
+
+// Everything that is not the chat sits behind the gear.
+const setup = $("#setup");
+const account = () => $("#setup .ns-settings");
+function showSetup(part) {
+  if (!setup.open) setup.showModal();
+  if (!part) return;
+  part.open = true;
+  part.scrollIntoView({ block: "start" });
+}
+$("#setup-open").addEventListener("click", () => showSetup());
+$("#setup-close").addEventListener("click", () => setup.close());
+setup.addEventListener("click", (event) => { if (event.target === setup || event.target.closest('a[href^="#"]')) setup.close(); });
+setup.addEventListener("close", () => { if (account()) account().open = false; });
+
+function chatButton(text, press, plain) {
+  const button = document.createElement("button");
+  button.type = "button";
+  if (plain) button.className = "plain";
+  button.textContent = text;
+  button.addEventListener("click", press);
+  return button;
+}
+
+// The first message for a visitor with no AI account yet.
+function welcome() {
+  $("#assistant-status").classList.add("hidden");
+  const first = $("#ns-msgs .ns-msg.bot");
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.append(
+    chatButton("Connect an AI account", () => showSetup(account())),
+    chatButton("Show me how", () => showSetup($("#guide-key")), true),
+    chatButton("Watch an example", () => { location.hash = "#live"; }, true),
+  );
+  first.textContent = "I can explain your prescription, match lenses to what you need, and ask two sellers. To answer, I need an AI account. A free one works.";
+  first.append(choices);
+}
+
 const booted = await mountAssistant({
   greeting: "I can explain your prescription, match lenses to what you need, ask two sellers and compare their answers.",
   onConsent: {
@@ -77,26 +126,27 @@ const booted = await mountAssistant({
 if (booted) {
   // The suggested questions sit in the chat box, just above where the visitor types.
   $("#ns-msgs").after($(".asks"));
-  $(".under").append($("#ns-newchat"));
+  $("#setup-open").before($("#ns-newchat"));
   const actions = [...document.querySelectorAll('#agent-app [data-ns-slot="chat"] details')].find((item) => /website actions? connected/.test(item.textContent));
   if (actions) $(".agents-panel").append(actions);
+  if (!$("#assistant-status").classList.contains("hidden")) welcome();
+  // The runtime opens its settings when it needs something, so show them then.
+  account().open = false;
+  new MutationObserver(() => account().open && showSetup()).observe(account(), { attributeFilter: ["open"] });
   const [{ LlmClient }, { providerForApiKey }] = await Promise.all([import("./runtime/llm.js"), import("./runtime/ui.js")]);
   let storage = { getItem: () => null, setItem: () => { throw new Error("No storage"); } };
   try { storage = window.localStorage; } catch {}
   const backups = new BackupKeys({ providerFor: providerForApiKey, storage });
-  const say = (text) => {
-    // Two sellers' agents can meet the same limit at once. Say it once.
-    if ([...document.querySelectorAll("#ns-msgs .switched")].at(-1)?.textContent === text) return;
-    const line = document.createElement("div");
-    line.className = "ns-msg bot switched";
-    line.textContent = text;
-    $("#ns-msgs")?.append(line);
-    line.scrollIntoView({ block: "nearest" });
-  };
-  backups.onSwitch = (from, to, silent) => say(`${from} ${silent ? "did not answer in time" : "refused the call"}, so ${to} takes over.`);
+  // Changing to another model or key is silent. Only a visitor with nothing left is told.
   backups.onNoBackup = () => {
-    $("#backup-keys").open = true;
-    say("You can add a backup key from another provider under this chat. It takes over when this happens.");
+    const line = document.createElement("div");
+    line.className = "ns-msg bot";
+    line.textContent = "A backup key from another AI provider can take over when this happens.";
+    const choices = document.createElement("div");
+    choices.className = "choices";
+    choices.append(chatButton("Add a backup key", () => showSetup($("#backup-keys"))));
+    line.append(choices);
+    $("#ns-msgs").append(line);
   };
   backups.listen(window);
   backups.attach(LlmClient);

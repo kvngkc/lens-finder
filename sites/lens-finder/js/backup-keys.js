@@ -1,5 +1,5 @@
 // Backup AI models and keys. When the visitor's AI account refuses a call (a limit, a bad key,
-// an outage) or stays silent, the same call goes to the next one: first a lighter Gemini model
+// an outage) or stays silent, the same call goes to the next one: first the other Gemini model
 // on the same Google key, which has its own limit, then the keys they added. The organisers'
 // runtime stays unchanged: this wraps its one model call. Keys stay in this browser.
 
@@ -41,7 +41,7 @@ export function fitMessages(messages, router, isOwn = () => true) {
 export class BackupKeys {
   /** providerFor(key) returns {name, router, model} or null, as the runtime's own does. */
   constructor({ providerFor, storage, now = () => Date.now(), silence = SILENCE }) {
-    Object.assign(this, { providerFor, storage, now, silence, resting: new Map(), signedBy: new Map(), watches: new WeakMap(), onSwitch: null, onNoBackup: null });
+    Object.assign(this, { providerFor, storage, now, silence, resting: new Map(), signedBy: new Map(), watches: new WeakMap(), onNoBackup: null });
   }
 
   list() {
@@ -81,10 +81,16 @@ export class BackupKeys {
     this.resting.set(name, this.now() + (status ? restTime(status) : 5 * MINUTE));
   }
 
-  /** A Google key is good for two models, each with its own limit. */
+  /**
+   * A Google key is good for two models, each with its own limit. The lighter one answered in
+   * about a second in a real run where the usual one stayed silent, so it goes first, unless
+   * the visitor chose a model themselves.
+   */
   withLightModel(item) {
     if (!item.router.includes(GOOGLE) || bare(item.model) === bare(LIGHT_MODEL)) return [item];
-    return [item, { ...item, model: LIGHT_MODEL, name: LIGHT_NAME }];
+    const light = { ...item, model: LIGHT_MODEL, name: LIGHT_NAME };
+    const usual = bare(this.providerFor(item.key)?.model) === bare(item.model);
+    return usual ? [light, item] : [item, light];
   }
 
   /**
@@ -140,12 +146,10 @@ export class BackupKeys {
       const awake = all.filter((item) => !backups.rests(item));
       const queue = awake.length ? awake : all;
       let refused = null;
-      let from = null;
       const tried = [];
       const badKeys = new Set();
       for (const item of queue) {
         if (badKeys.has(item.key)) continue;
-        if (from) backups.onSwitch?.(from.name, item.name, from.silent);
         const client = item.client || new LlmClient({ baseUrl: item.router, apiKey: item.key, trace: this.trace });
         try {
           const messages = fitMessages(call.messages, item.router, (signature) => (backups.signedBy.get(signature) ?? bare(item.model)) === bare(item.model));
@@ -164,7 +168,6 @@ export class BackupKeys {
           if ([401, 402, 403].includes(status)) badKeys.add(item.key);
           tried.push(`${item.name}${status ? ` (HTTP ${status})` : error?.silent ? " (no answer)" : ""}`);
           refused ||= error;
-          from = { name: item.name, silent: !!error?.silent };
         }
       }
       if (tried.length > 1) refused.message += ` Also tried: ${tried.slice(1).join(", ")}.`;

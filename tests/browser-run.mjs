@@ -233,7 +233,10 @@ try {
   // A first visit, with no AI account: the page says so and the example still plays.
   const visitor = await open({ width: 1280, height: 660 }, false);
   await visitor.goto(`${HOME}/#assistant`);
-  await visitor.locator("#assistant-status", { hasText: "needs your AI account" }).waitFor();
+  await visitor.locator("#ns-msgs", { hasText: "I need an AI account" }).waitFor();
+  await inView(visitor, ".choices button");
+  await shot(visitor, "7-welcome");
+  await visitor.click(".choices button");
   await inView(visitor, "#ns-key");
   await inView(visitor, "#ns-apply");
   await shot(visitor, "7-no-account");
@@ -253,7 +256,8 @@ try {
   await limited.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
   const ask = async () => { await limited.fill("#ns-input", "Which lens fits me?"); await limited.keyboard.press("Enter"); };
   await ask();
-  await limited.locator("#backup-keys[open]").waitFor();
+  await limited.click(".choices button");
+  await limited.locator("#setup[open] #backup-keys[open]").waitFor();
   await shot(limited, "8-limit", false);
   await limited.fill("#backup-key", "gsk_backup");
   await limited.click("#backup-keys form button");
@@ -262,14 +266,14 @@ try {
   await limited.reload();
   await limited.locator("#backup-keys summary", { hasText: "1 ready" }).waitFor({ state: "attached" });
   await ask();
-  await limited.locator("#ns-msgs", { hasText: "Groq takes over" }).waitFor();
   await limited.locator("#ns-msgs", { hasText: "The form is empty" }).waitFor();
+  assert.doesNotMatch(await limited.textContent("#ns-msgs"), /takes over|refused|Groq/);
   await inView(limited, "#ns-input");
   assert.ok(await wide(limited) <= 0, "backup keys scroll sideways");
   assert.deepEqual(used.slice(-2), ["api.groq.com Bearer gsk_backup", "api.groq.com Bearer gsk_backup"]);
   await shot(limited, "9-backup-used", false);
-  // The first Gemini model never answers, as on a real phone on 1 January. The lighter one
-  // takes over in time for both sellers to be asked.
+  // The first Gemini model never answers, as on a real phone on 1 January. The other one takes
+  // over in time for both sellers to be asked, and the visitor sees only the typing dots.
   const silent = await open({ width: 508, height: 960 });
   await silent.context().addInitScript(() => localStorage.setItem("lens-finder-backup-keys", '["AIza-silent"]'));
   const asked = [];
@@ -279,7 +283,7 @@ try {
     if (!request.url().includes("googleapis")) return route.fulfill({ status: 429, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: "{}" });
     const { model, reasoning_effort } = request.postDataJSON();
     asked.push(`${model} ${reasoning_effort}`);
-    return model.endsWith("3.8-flash") ? undefined : route.fallback();
+    return model.endsWith("flash-lite") ? undefined : route.fallback();
   });
   await silent.goto(HOME);
   await silent.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
@@ -287,12 +291,29 @@ try {
   await silent.click('nav a[href="#assistant"]');
   await silent.click(".ns-chat .asks button:nth-child(3)");
   await silent.click("#ns-send");
-  await silent.locator("#ns-msgs", { hasText: "did not answer in time, so Gemini 3.5 Flash-Lite takes over" }).waitFor({ timeout: 20000 });
-  for (let card = 0; card < 2; card++) await silent.locator("#ns-msgs .ns-consent-actions button").first().click();
+  await silent.locator(".ns-turn-status-spinner").waitFor();
+  await shot(silent, "10-typing", false);
+  for (let card = 0; card < 2; card++) await silent.locator("#ns-msgs .ns-consent-actions button").first().click({ timeout: 20000 });
   await silent.locator("#ns-msgs", { hasText: "Both sellers can make it" }).waitFor();
   await shot(silent, "10-silent-model", false);
-  assert.equal(asked.filter((line) => line.includes("3.8-flash")).length, 1, "the silent model is asked once");
+  assert.doesNotMatch(await silent.textContent("#ns-msgs"), /takes over|did not answer/);
+  assert.equal(asked.filter((line) => line.includes("flash-lite")).length, 1, "the silent model is asked once");
   assert.ok(asked.every((line) => line.endsWith(" low")));
+  // The keyboard takes the lower part of the screen: the chat and Send stay above it.
+  await silent.click("#ns-input");
+  await silent.setViewportSize({ width: 508, height: 560 });
+  await silent.locator("body.typing").waitFor();
+  await inView(silent, "#ns-input");
+  await inView(silent, "#ns-send");
+  await shot(silent, "13-keyboard", false);
+  await silent.setViewportSize({ width: 508, height: 960 });
+  await silent.locator("body:not(.typing)").waitFor();
+  await silent.click("#setup-open");
+  await silent.click("#guide-use summary");
+  await shot(silent, "12-setup", false);
+  await silent.click('#guide-use a[href="#lenses"]');
+  await silent.locator("#lenses").waitFor();
+  assert.equal(await silent.locator("#setup[open]").count(), 0, "a link in the dialog closes it");
   await silent.click('nav a[href="#live"]');
   await shot(silent, "11-silent-live", true);
   console.log(`Browser run passed: ${sent.length} model calls.`);

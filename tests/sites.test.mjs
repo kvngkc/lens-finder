@@ -116,11 +116,9 @@ function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
 }
 
 test("a refused AI key hands the same call to the next key, and rests", async () => {
-  const { backups, calls, time, ask } = backupSetup({ AIza_a: 429, gsk_b: 429, "sk-or-c": "ok" });
-  const switches = [];
-  backups.onSwitch = (from, to) => switches.push(`${from}>${to}`);
+  const { calls, time, ask } = backupSetup({ AIza_a: 429, gsk_b: 429, "sk-or-c": "ok" });
   assert.equal(await ask(), "ok");
-  assert.deepEqual(switches, ["Google>Gemini 3.5 Flash-Lite", "Gemini 3.5 Flash-Lite>Groq", "Groq>OpenRouter"]);
+  assert.deepEqual(calls.map((call) => call.model), ["models/gemini-3.5-flash-lite", "gemini", "oss", "free"]);
   assert.deepEqual(calls.at(-1), { key: "sk-or-c", router: "https://or.test/v1", model: "free", messages: [] });
   assert.equal(await ask(), "ok");
   assert.equal(calls.length, 5, "the resting keys are not tried again");
@@ -131,7 +129,7 @@ test("a refused AI key hands the same call to the next key, and rests", async ()
 
 test("backup keys: when every key is refused, a wrong request, a stop, and what may be added", async () => {
   const all = backupSetup({ AIza_a: 429, gsk_b: 401, "sk-or-c": 503 });
-  await assert.rejects(all.ask(), /refused 429 Also tried: Gemini 3\.5 Flash-Lite \(HTTP 429\), Groq \(HTTP 401\), OpenRouter \(HTTP 503\)/);
+  await assert.rejects(all.ask(), /refused 429 Also tried: Google \(HTTP 429\), Groq \(HTTP 401\), OpenRouter \(HTTP 503\)/);
   const wrong = backupSetup({ AIza_a: 400 });
   await assert.rejects(wrong.ask(), /refused 400$/);
   assert.equal(wrong.calls.length, 1);
@@ -150,17 +148,19 @@ test("backup keys: when every key is refused, a wrong request, a stop, and what 
   assert.deepEqual(none.backups.list(), []);
 });
 
-test("one Google key: the lighter Gemini model takes over from a busy or silent one", async () => {
+test("one Google key: the two Gemini models stand in for each other", async () => {
+  const LIGHT = "models/gemini-3.5-flash-lite";
   for (const problem of [429, "silent"]) {
-    const { backups, calls, ask } = backupSetup({ AIza_a: "ok", "AIza_a gemini": problem }, []);
-    const switches = [];
-    backups.onSwitch = (from, to, silent) => switches.push([from, to, !!silent]);
+    const { calls, ask } = backupSetup({ AIza_a: "ok", [`AIza_a ${LIGHT}`]: problem }, []);
     assert.equal(await ask(), "ok");
-    assert.deepEqual(switches, [["Google", "Gemini 3.5 Flash-Lite", problem === "silent"]]);
-    assert.deepEqual(calls.map((call) => call.model), ["gemini", "models/gemini-3.5-flash-lite"]);
+    assert.deepEqual(calls.map((call) => call.model), [LIGHT, "gemini"]);
     await ask();
     assert.equal(calls.length, 3, "the first model rests");
   }
+  // A model the visitor chose goes first.
+  const chosen = backupSetup({ AIza_a: "ok", "AIza_a gemini-pro": 429 }, []);
+  assert.equal(await chosen.ask({ model: "gemini-pro" }), "ok");
+  assert.deepEqual(chosen.calls.map((call) => call.model), ["gemini-pro", LIGHT]);
   const badKey = backupSetup({ AIza_a: 401, gsk_b: "ok" }, ["gsk_b"]);
   assert.equal(await badKey.ask(), "ok");
   assert.deepEqual(badKey.calls.map((call) => call.key), ["AIza_a", "gsk_b"], "a bad key is not tried with another model");

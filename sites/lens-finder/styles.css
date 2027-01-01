@@ -3,7 +3,7 @@
 /* An optician's test room: one lit red and green letter chart, everything else quiet. */
 :root {
   --ink: #10211d; --soft: #4b5f59; --paper: #edf3f1; --line: #c6d4cf; --main: #10211d; --dark: #132b25;
-  --menu: 216px; --around: 84px;
+  --menu: 216px; --around: 118px;
   --minus: #c3291f; --plus: #17774a; --red: #e8503f; --green: #3fae70;
 }
 body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.5 Atkinson, system-ui, sans-serif; }
@@ -121,21 +121,44 @@ figcaption { margin-top: 10px; color: var(--soft); font-size: 0.95rem; }
 .asks { display: flex; gap: 8px; margin: 4px 0 8px; overflow-x: auto; scrollbar-width: none; }
 .asks button { flex: none; min-height: 44px; padding: 6px 16px; background: var(--paper); border-color: var(--paper); color: var(--ink); font-weight: 600; }
 .asks button:hover { background: #dfe9e6; }
-/* The chat comes first. Everything else on this page is small and under it. */
-#agent-app { max-width: 860px; }
+/* Only the chat is on the Assistant page. Everything else is in the dialog behind the gear. */
+body:has(#assistant:not([hidden])) footer { display: none; }
+#assistant { padding-bottom: 4px; }
+.chat-head { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; }
+.chat-head h1 { margin: 0 auto 0 0; font-size: 1.5rem; }
+button.icon { width: 44px; min-height: 44px; padding: 0; justify-content: center; background: none; border: 0; color: var(--ink); }
+button.icon:hover { background: var(--paper); }
+button.icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #agent-app .asks { margin: 0; padding: 8px 10px 0; }
 #agent-app .asks button { min-height: 40px; padding: 4px 14px; font-size: 0.95rem; }
 #agent-app > .asks { display: none; }
-/* With no AI account yet, connecting one comes first. */
-#assistant-status:not(.hidden) ~ #agent-app:has([data-ns-slot="settings"] details[open]) .extras { order: -1; margin: 0 0 14px; padding: 0; border: 0; }
-.under { display: flex; flex-wrap: wrap; align-items: start; gap: 0 12px; min-height: 46px; padding-top: 6px; }
+.under { display: flex; flex-wrap: wrap; align-items: start; gap: 0 12px; padding-top: 6px; }
 .under .notice { flex: 1 1 200px; }
 .under .ready { order: 1; flex: 1 0 100%; }
-#agent-app #ns-newchat { min-height: 32px; padding: 0 4px !important; border: 0 !important; color: var(--soft) !important; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+#ns-newchat { min-height: 44px; padding: 0 8px !important; background: none !important; border: 0 !important; color: var(--soft) !important; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .under p { margin: 0 0 2px; font-size: 0.85rem; line-height: 1.35; }
 .ready { color: var(--plus); font-weight: 600; } .ready a { color: inherit; }
-.extras { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 0.95rem; }
-.extras > details, .extras > [data-ns-slot] { margin-top: 8px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; white-space: normal; }
+#agent-app .choices button { min-height: 42px; padding: 6px 16px; font-size: 0.95rem; }
+#setup { width: min(620px, calc(100vw - 24px)); max-height: min(760px, calc(100dvh - 24px)); padding: 0 22px 22px; border: 0; border-radius: 14px; color: var(--ink); overflow-y: auto; }
+#setup::backdrop { background: rgb(16 33 29 / 55%); }
+.setup-head { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; margin: 0 -8px 0 0; padding: 12px 0 6px; background: #fff; }
+.setup-head h2 { margin: 0; }
+#setup h3 { margin: 16px 0 4px; font-size: 0.95rem; color: var(--soft); }
+#setup details:not(details details), #setup .ns-settings { border-top: 1px solid var(--line); margin: 0; padding: 4px 0; max-width: none; }
+#setup details:not(details details) > summary { min-height: 44px; padding: 9px 0; font-size: 1rem; font-weight: 650; color: var(--ink); cursor: pointer; }
+.guide ol { margin: 0 0 10px; padding-left: 1.4em; } .guide li { margin-bottom: 6px; }
+/* Three dots while the agents work. Screen readers still hear the runtime's words. */
+#agent-app .ns-turn-status { padding: 14px 16px; }
+#agent-app .ns-turn-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#agent-app .ns-turn-status-spinner { flex: none; width: 38px; height: 14px; border: 0; border-radius: 0; animation: typing 1.3s infinite linear;
+  background-repeat: no-repeat; background-size: 9px 9px; background-image: radial-gradient(circle closest-side, var(--soft) 92%, transparent), radial-gradient(circle closest-side, var(--soft) 92%, transparent), radial-gradient(circle closest-side, var(--soft) 92%, transparent); background-position: 0 5px, 14px 5px, 28px 5px; }
+@keyframes typing {
+  0%, 60%, 100% { background-position: 0 5px, 14px 5px, 28px 5px; }
+  15% { background-position: 0 0, 14px 5px, 28px 5px; }
+  30% { background-position: 0 5px, 14px 0, 28px 5px; }
+  45% { background-position: 0 5px, 14px 5px, 28px 0; }
+}
 #backup-keys { max-width: 70ch; }
 #backup-keys summary { cursor: pointer; font-weight: 650; min-height: 32px; }
 #backup-keys p { margin: 0 0 8px; }
@@ -217,15 +240,26 @@ footer p { max-width: 80ch; margin: 0; }
   nav a { min-height: 58px; }
   main { padding-top: 14px; }
   .bar { padding: 6px 0; margin-top: 10px; }
-  :root { --around: 68px; }
+  :root { --around: 106px; }
 }
 /* Phone: a menu on the left would take a quarter of the width, so it sits under the thumb. */
 @media (max-width: 760px) {
-  :root { --around: 176px; }
+  :root { --around: 162px; }
   body { display: block; padding-bottom: 66px; }
   main, footer { padding-left: 18px; padding-right: 18px; }
   main { padding-top: 6px; min-height: 0; }
   h1 { font-size: 1.6rem; }
+  /* The buttons share the line with the site's name. */
+  .chat-head { margin: -38px -8px 4px 0; justify-content: flex-end; }
+  .chat-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* The chat runs from edge to edge, like a messaging app. */
+  #agent-app { margin: 0 -18px; }
+  #agent-app .ns-chat { border-width: 1px 0; border-radius: 0; }
+  #agent-app .asks { padding: 8px 12px 0; }
+  .under { padding: 4px 18px 0; }
+  body.typing { --around: 52px; padding-bottom: 0; }
+  body.typing nav, body.typing .under { display: none; }
+  #setup { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
   .lead { font-size: 1rem; margin-bottom: 12px; }
   .top { position: static; height: auto; display: block; background: none; padding: 10px 18px 0; }
   .top .name { font-size: 1.05rem; text-align: left; }
@@ -254,4 +288,4 @@ footer p { max-width: 80ch; margin: 0; }
   .live-map { padding: 24px 16px; margin-left: -18px; margin-right: -18px; border-radius: 0; gap: 34px 20px; grid-template-columns: 1fr 1fr; grid-template-areas: "visitor visitor" "guide guide" "rules desk" "mcdaves lab"; align-items: stretch; }
   .live-rules { justify-self: stretch; }
 }
-@media (prefers-reduced-motion: reduce) { .live-line.asking { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .live-line.asking, #agent-app .ns-turn-status-spinner { animation: none; } }

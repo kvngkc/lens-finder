@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Lens Finder: understand your glasses prescription</title>
 <meta name="description" content="Type your glasses prescription, see what each number means, and find lens types that fit what you need.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -138,7 +138,10 @@
 </section>
 
 <section id="assistant" data-page="Assistant" hidden>
-  <h1 class="hidden">Ask the assistant</h1>
+  <div class="chat-head">
+    <h1>Assistant</h1>
+    <button type="button" id="setup-open" class="icon" aria-haspopup="dialog" aria-label="Settings and help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.500a7.700 7.700 0 0 0 0-3l2-1.500-2-3.500-2.400 1a7.700 7.700 0 0 0-2.600-1.500L14 2.500h-4l-.400 2.500A7.700 7.700 0 0 0 7 6.500l-2.400-1-2 3.500 2 1.500a7.700 7.700 0 0 0 0 3l-2 1.500 2 3.500 2.400-1a7.700 7.700 0 0 0 2.600 1.500l.400 2.500h4l.400-2.500a7.700 7.700 0 0 0 2.600-1.500l2.400 1 2-3.500z"/></svg></button>
+  </div>
   <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
   <div id="agent-app">
     <div data-ns-slot="chat"></div>
@@ -151,8 +154,41 @@
       <p class="notice">Lens Finder can make mistakes. Check this with your optician before you order.</p>
       <p id="draft-ready" class="ready" hidden>Your request is written. <a href="#sellers">Read it in Sellers</a></p>
     </div>
-    <div class="extras">
-      <p>No AI account yet? <a href="#live">Watch a recorded example</a> in the live view.</p>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <div class="setup-head">
+        <h2 id="setup-title">Settings and help</h2>
+        <button type="button" id="setup-close" class="icon" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      </div>
+      <h3>How to</h3>
+      <details class="guide" id="guide-use">
+        <summary>Use Lens Finder</summary>
+        <ol>
+          <li>Open <a href="#prescription">Prescription</a> and copy the numbers from your paper, or tap Use a sample.</li>
+          <li>Open <a href="#lenses">Lenses</a> and choose what the glasses are for.</li>
+          <li>Come back to the chat. Tap a suggested question or type your own, then tap Send.</li>
+          <li>To compare sellers, tap Allow for each one. They see only the question shown on the card.</li>
+          <li>Check the answer with your optician before you order.</li>
+        </ol>
+      </details>
+      <details class="guide" id="guide-key">
+        <summary>Connect an AI account</summary>
+        <ol>
+          <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and sign in. It has a free tier with limits.</li>
+          <li>Create an API key and copy it. Keep it private, like a password.</li>
+          <li>Open AI model settings below, paste the key and tap Save and start.</li>
+          <li>If you often reach the limit, add a backup key from another provider.</li>
+        </ol>
+      </details>
+      <details class="guide" id="guide-live">
+        <summary>Watch the agents work</summary>
+        <ol>
+          <li>Ask the assistant a question, then open <a href="#live">Live view</a>.</li>
+          <li>Each box is an agent. A moving line means one is asking another.</li>
+          <li>Select a box to see what it was asked and what it said.</li>
+          <li>No AI account? Tap Play an example there to watch a recorded run.</li>
+        </ol>
+      </details>
+      <h3>Settings</h3>
       <div data-ns-slot="settings"></div>
       <details id="backup-keys">
         <summary>Add a backup key</summary>
@@ -170,7 +206,7 @@
         <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> If a backup key takes over, they go to that provider too. To keep your numbers out of it, clear the form first.</p>
       </details>
       <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="header"></div><div data-ns-slot="agents"></div></details>
-    </div>
+    </dialog>
   </div>
 </section>
 
