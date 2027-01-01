@@ -238,6 +238,36 @@ try {
   await inView(visitor, "#ns-apply");
   await shot(visitor, "7-no-account");
   assert.deepEqual(problems, []);
+
+  // The first key is at its limit: the page offers a backup, and once added it answers.
+  const limited = await open({ width: 360, height: 640 });
+  const used = [];
+  await limited.context().route("**/chat/completions", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fallback();
+    used.push(`${new URL(request.url()).host} ${request.headers().authorization}`);
+    return request.headers().authorization === "Bearer gsk_backup" ? route.fallback()
+      : route.fulfill({ status: 429, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: '{"error":{"message":"You exceeded your current quota"}}' });
+  });
+  await limited.goto(`${HOME}/#assistant`);
+  await limited.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
+  const ask = async () => { await limited.fill("#ns-input", "Which lens fits me?"); await limited.keyboard.press("Enter"); };
+  await ask();
+  await limited.locator("#backup-keys[open]").waitFor();
+  await shot(limited, "8-limit", false);
+  await limited.fill("#backup-key", "gsk_backup");
+  await limited.click("#backup-keys form button");
+  await limited.locator("#backup-keys summary", { hasText: "1 ready" }).waitFor();
+  await shot(limited, "8-backup-added", false);
+  await limited.reload();
+  await limited.locator("#backup-keys summary", { hasText: "1 ready" }).waitFor({ state: "attached" });
+  await ask();
+  await limited.locator("#ns-msgs", { hasText: "Groq takes over" }).waitFor();
+  await limited.locator("#ns-msgs", { hasText: "The form is empty" }).waitFor();
+  await inView(limited, "#ns-input");
+  assert.ok(await wide(limited) <= 0, "backup keys scroll sideways");
+  assert.deepEqual(used.slice(-2), ["api.groq.com Bearer gsk_backup", "api.groq.com Bearer gsk_backup"]);
+  await shot(limited, "9-backup-used", false);
   console.log(`Browser run passed: ${sent.length} model calls.`);
 } finally {
   await browser.close();

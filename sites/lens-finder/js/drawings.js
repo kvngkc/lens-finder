@@ -11,7 +11,7 @@ export function svg(tag, attributes = {}, ...children) {
 
 // Each half of an optician's red and green test panel carries the same letters, one half per eye.
 const LENS = { right: 166, left: 474 };
-const ROWS = [["E", 84, 104], ["FP", 210, 66], ["TOZ", 274, 58], ["LPED", 330, 46], ["PECFD", 412, 38], ["EDFCZP", 468, 30]];
+const ROWS = [["E", 98, 68], ["FP", 210, 66], ["TOZ", 274, 58], ["LPED", 330, 46], ["PECFD", 412, 38], ["EDFCZP", 468, 30]];
 function panel() {
   return [svg("rect", { width: 320, height: 500, class: "panel-red" }), svg("rect", { x: 320, width: 320, height: 500, class: "panel-green" })];
 }

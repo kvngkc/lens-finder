@@ -10,6 +10,7 @@ import { TraceBus } from "../dist/lens-finder/runtime/trace.js";
 import { Finder, checkNumbers } from "../dist/lens-finder/js/finder.js";
 import { pageActions } from "../dist/lens-finder/js/actions.js";
 import { applyEvent, newPicture } from "../dist/lens-finder/js/live-state.js";
+import { BackupKeys, fitMessages } from "../dist/lens-finder/js/backup-keys.js";
 import { LENS_IDS } from "../core/lenses.js";
 
 const SITES = { "lens-finder": "lens_finder", mcdaves: "mcdaves_opticals", "sample-lab": "sample_lens_lab" };
@@ -84,6 +85,74 @@ test("no agent is offered the runtime's form tool, and an empty form says what t
   finder.setPrescription({ right: { sphere: "-2.25" }, left: { sphere: "-2.00" } });
   assert.equal(run(finder, "get_prescription").missing, "needs");
   assert.equal("missing" in run(filled(), "get_prescription"), false);
+});
+
+function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
+  const store = new Map();
+  const names = { AIza: ["Google", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini"], gsk_: ["Groq", "https://groq.test/v1", "oss"], "sk-o": ["OpenRouter", "https://or.test/v1", "free"] };
+  const time = { now: 0 };
+  const backups = new BackupKeys({
+    providerFor: (key) => { const found = names[key.slice(0, 4)]; return found ? { name: found[0], router: found[1], model: found[2] } : null; },
+    storage: { getItem: (name) => store.get(name) ?? null, setItem: (name, value) => store.set(name, value) },
+    now: () => time.now,
+  });
+  for (const key of saved) assert.equal(backups.add(key), "");
+  const calls = [];
+  class Client {
+    constructor({ baseUrl, apiKey }) { Object.assign(this, { baseUrl, apiKey }); }
+    async chat(call) {
+      calls.push({ key: this.apiKey, router: this.baseUrl, model: call.model, messages: call.messages });
+      const answer = answers[this.apiKey];
+      if (typeof answer === "number") throw Object.assign(new Error(`refused ${answer}`), { status: answer });
+      return answer;
+    }
+  }
+  backups.attach(Client);
+  const client = new Client({ baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKey: "AIza_a" });
+  return { backups, calls, client, time, ask: (extra) => client.chat({ model: "gemini", messages: [], ...extra }) };
+}
+
+test("a refused AI key hands the same call to the next key, and rests", async () => {
+  const { backups, calls, time, ask } = backupSetup({ AIza_a: 429, gsk_b: 429, "sk-or-c": "ok" });
+  const switches = [];
+  backups.onSwitch = (from, to) => switches.push(`${from}>${to}`);
+  assert.equal(await ask(), "ok");
+  assert.deepEqual(switches, ["Google>Groq", "Groq>OpenRouter"]);
+  assert.deepEqual(calls.at(-1), { key: "sk-or-c", router: "https://or.test/v1", model: "free", messages: [] });
+  assert.equal(await ask(), "ok");
+  assert.equal(calls.length, 4, "the resting keys are not tried again");
+  time.now += 11 * 60000;
+  await ask();
+  assert.equal(calls.length, 7, "after the rest they are");
+});
+
+test("backup keys: when every key is refused, a wrong request, a stop, and what may be added", async () => {
+  const all = backupSetup({ AIza_a: 429, gsk_b: 401, "sk-or-c": 503 });
+  await assert.rejects(all.ask(), /refused 429 Backup keys tried: Groq \(HTTP 401\), OpenRouter \(HTTP 503\)/);
+  const wrong = backupSetup({ AIza_a: 400 });
+  await assert.rejects(wrong.ask(), /refused 400$/);
+  assert.equal(wrong.calls.length, 1);
+  const stopped = backupSetup({ AIza_a: 429 });
+  await assert.rejects(stopped.ask({ signal: AbortSignal.abort() }));
+  assert.equal(stopped.calls.length, 1);
+  const none = backupSetup({ AIza_a: 429 }, []);
+  let told = 0;
+  none.backups.onNoBackup = () => told++;
+  await assert.rejects(none.ask());
+  assert.equal(told, 1);
+  assert.match(none.backups.add("hello"), /does not know/);
+  assert.match(none.backups.add("gsk_b", "gsk_b"), /already in use/);
+  none.backups.add("gsk_b");
+  none.backups.remove(0);
+  assert.deepEqual(none.backups.list(), []);
+});
+
+test("a history moves between Gemini and other providers", () => {
+  const signed = [{ role: "assistant", tool_calls: [{ id: "1", extra_content: { google: { thought_signature: "s" } } }, { id: "2" }] }];
+  assert.deepEqual(fitMessages(signed, "https://groq.test")[0].tool_calls, [{ id: "1" }, { id: "2" }]);
+  assert.deepEqual(fitMessages(signed, "https://generativelanguage.googleapis.com/x"), signed);
+  const other = fitMessages([{ role: "assistant", tool_calls: [{ id: "1" }] }], "https://generativelanguage.googleapis.com/x");
+  assert.equal(other[0].tool_calls[0].extra_content.google.thought_signature, "skip_thought_signature_validator");
 });
 
 test("the seller question fits the permission card and never holds the full prescription", () => {

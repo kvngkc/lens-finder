@@ -1,6 +1,7 @@
 // Starts the assistant and connects the live view to what the agents really do.
 import { mountAssistant } from "./core/assistant.js";
 import { finder } from "./js/app.js";
+import { BackupKeys, drawBackupKeys } from "./js/backup-keys.js";
 import { LiveView } from "./js/live-view.js";
 import { trimEvent, KINDS } from "./js/live-state.js";
 
@@ -73,6 +74,27 @@ const booted = await mountAssistant({
     },
   },
 });
+if (booted) {
+  const [{ LlmClient }, { providerForApiKey }] = await Promise.all([import("./runtime/llm.js"), import("./runtime/ui.js")]);
+  let storage = { getItem: () => null, setItem: () => { throw new Error("No storage"); } };
+  try { storage = window.localStorage; } catch {}
+  const backups = new BackupKeys({ providerFor: providerForApiKey, storage });
+  const say = (text) => {
+    const line = document.createElement("div");
+    line.className = "ns-msg bot switched";
+    line.textContent = text;
+    $("#ns-msgs")?.append(line);
+    line.scrollIntoView({ block: "nearest" });
+  };
+  backups.onSwitch = (from, to) => say(`${from} refused the call, so ${to} takes over.`);
+  backups.onNoBackup = () => {
+    $("#backup-keys").open = true;
+    $("#backup-keys").scrollIntoView({ block: "center" });
+    say("You can add a backup key from another provider above. It takes over when this happens.");
+  };
+  backups.attach(LlmClient);
+  drawBackupKeys($("#backup-keys"), backups, () => booted.engine.byokKey);
+}
 booted?.trace.addEventListener("event", ({ detail }) => passOn(detail));
 // For making example-run.json from a real run (see README.md). It never leaves this tab.
 window.lensFinderRun = () => ({ ...HOSTS, events });

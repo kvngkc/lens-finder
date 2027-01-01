@@ -51,7 +51,7 @@
       </fieldset>
     </div>
     <div class="fields both">
-      <div class="field"><label for="pd">Eye distance <span>PD, in mm</span></label><input id="pd" inputmode="decimal" placeholder="63" maxlength="6"></div>
+      <div class="field"><label for="pd">Eye distance <span>PD</span></label><input id="pd" inputmode="decimal" placeholder="63" maxlength="6"></div>
       <div class="field"><label for="written">Month it was written</label><input id="written" type="month" max="2099-12"></div>
     </div>
     <p class="quiet">Leave a box empty if the paper has no number there.</p>
@@ -63,7 +63,7 @@
       <p class="quiet small">Your numbers are never saved. They leave this browser tab only if you use the assistant or send a request.</p>
     </div>
     <figure class="chart">
-      <svg id="chart" viewBox="0 0 640 500" role="img" aria-label="A letter chart seen through your two lenses"></svg>
+      <svg id="chart" viewBox="0 0 640 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A letter chart seen through your two lenses"></svg>
       <figcaption id="chart-caption"></figcaption>
     </figure>
   </div>
@@ -154,6 +154,17 @@
         <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="agents"></div></details>
       </div>
       <div data-ns-slot="settings"></div>
+      <details id="backup-keys">
+        <summary>Add a backup key</summary>
+        <p>When your AI account reaches its limit, the assistant carries on with the next key here. Use a different provider: Google's limit is shared by all keys of one project.</p>
+        <form>
+          <label for="backup-key">Backup key</label>
+          <div><input id="backup-key" type="password" autocomplete="off" placeholder="OpenRouter, Groq, Google"><button>Add key</button></div>
+        </form>
+        <p role="status"></p>
+        <ol></ol>
+        <p class="quiet small">Keys stay in this browser. If a backup takes over, your chat and your form go to that provider.</p>
+      </details>
     </div>
     </div>
     <aside>
@@ -163,7 +174,7 @@
       <p>No AI account yet? <a href="#live">Watch a recorded example</a> in the live view.</p>
       <details class="shared">
         <summary>What goes to your AI provider</summary>
-        <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> To keep your numbers out of it, clear the form first.</p>
+        <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> If a backup key takes over, they go to that provider too. To keep your numbers out of it, clear the form first.</p>
       </details>
     </aside>
   </div>
