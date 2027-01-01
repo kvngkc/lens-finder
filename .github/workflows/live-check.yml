@@ -1,5 +1,5 @@
 # Runs the organisers' own conformance check on the three public sites.
-# It uses their scripted model, so it needs no AI key.
+# With no AI key set, their script stands in for the model and the one real request is skipped.
 name: Live site check
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
       - name: Check the public site
         run: |
           code=0
-          node "$RUNNER_TEMP/aw/conformance/check_site.mjs" "https://${{ matrix.site }}.vercel.app/" --scripted-only --json --chrome "$(which google-chrome)" > report.json || code=$?
+          node "$RUNNER_TEMP/aw/conformance/check_site.mjs" "https://${{ matrix.site }}.vercel.app/" --json --chrome "$(which google-chrome)" > report.json || code=$?
           jq -r '(.checks[] | "\(.status) \(.code) \(.title)"), .summary, "The page used: \(.page.provider) \(.page.model)"' report.json
           exit $code
       - name: Check the page asks for the model it publishes
