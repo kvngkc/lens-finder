@@ -46,7 +46,7 @@ One power or two: two only if the prescription has an Add **and** the person wan
 
 ## Pages
 
-Each site shows one page at a time (`#prescription`, `#lenses`, `#sellers`, `#assistant`, `#live`), drawn by `core/pages.js`. They share one document because the agents run in it: a real page load would end the conversation, and the organisers' check does not follow links to other pages.
+Each site shows one page at a time (`#prescription`, `#lenses`, `#sellers`, `#assistant`, `#live`), drawn by `core/pages.js`. They share one document because the agents run in it: a real page load would end the conversation, and the organisers' check does not follow links to other pages. On a computer or tablet the menu is on the left; on a phone it is a bar at the bottom. The main buttons stay on screen without scrolling: `tests/browser-run.mjs` checks this at four screen sizes.
 
 ## The live view
 

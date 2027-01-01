@@ -1,15 +1,20 @@
 /* Layout shared by the two seller pages. Each sets its own colours and type. */
 @import url("base.css");
 body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
-main, .top { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-main { padding-top: 44px; padding-bottom: 56px; }
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; border-bottom: 1px solid var(--line); }
-.top .name { color: var(--ink); text-decoration: none; }
-nav { display: flex; flex-wrap: wrap; gap: 0 4px; }
-nav a { padding: 16px 12px; color: var(--soft); text-decoration: none; font-weight: 600; border-bottom: 4px solid transparent; }
-nav a[aria-current] { color: var(--ink); border-color: var(--main); }
+body { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-content: start; }
+main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 32px 56px; }
+/* The menu stays on the left on every page. On a phone it sits under the thumb. */
+.top { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 20px; padding: 24px 14px; background: #fff; border-right: 1px solid var(--line); }
+.top .name { color: var(--ink); text-decoration: none; line-height: 1.15; padding: 0 12px; }
+nav { display: grid; gap: 4px; }
+nav a { display: flex; align-items: center; min-height: 48px; padding: 0 12px; color: var(--soft); text-decoration: none; font-weight: 600; border-radius: 6px; }
+nav a:hover { background: var(--paper); }
+nav a[aria-current] { color: #fff; background: var(--main); }
+.button { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 20px; border: 2px solid var(--main); border-radius: 4px; background: var(--main); color: #fff; font-weight: 700; text-decoration: none; }
+.button.plain { background: #fff; color: var(--main); }
+.next { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
 [tabindex="-1"]:focus { outline: none; }
-#prices-page { display: grid; grid-template-columns: 0.8fr 1fr; gap: 56px; align-items: start; }
+#prices-page { display: grid; grid-template-columns: 0.8fr 1fr; gap: 44px; align-items: start; }
 #prices-page[hidden] { display: none; }
 a { color: var(--main); }
 :focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
@@ -23,16 +28,32 @@ td:last-child { font-weight: 700; white-space: nowrap; }
 .order input, .order select { font: inherit; min-height: 46px; padding: 6px 10px; border: 1.5px solid #77857d; border-radius: 4px; background: #fff; color: inherit; width: 100%; }
 .order button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 22px; border: 0; border-radius: 4px; background: var(--main); color: #fff; cursor: pointer; }
 #order-answer { font-weight: 650; min-height: 1.6em; }
-.assistant { background: #fff; padding: 24px; }
-@media (max-width: 800px) {
+.assistant { background: #fff; padding: 18px 24px; }
+.assistant h2 { margin-bottom: 4px; }
+.assistant p { margin: 0 0 8px; }
+@media (max-width: 1100px) {
+  body { grid-template-columns: 140px minmax(0, 1fr); }
+  .top { padding: 20px 8px; }
+  .top .name { font-size: 1.15rem; }
+  main { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 940px) {
   #prices-page, .order { grid-template-columns: minmax(0, 1fr); }
   #prices-page { gap: 32px; }
-  main { padding-top: 24px; }
-  .top { padding-top: 12px; }
-  nav a { padding: 10px 8px; }
-  nav { margin-left: -8px; }
   thead { display: none; }
   tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line); padding: 10px 14px; }
   tbody th, td { border: 0; padding: 0; }
   td:nth-child(2) { grid-row: 2; grid-column: 1 / -1; color: var(--soft); }
 }
+@media (max-width: 700px) {
+  body { display: block; padding-bottom: 60px; }
+  main { padding: 10px 18px 32px; }
+  .top { position: static; height: auto; display: block; background: none; border: 0; padding: 12px 18px 0; }
+  .top .name { padding: 0; }
+  nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; gap: 0; background: #fff; border-top: 1px solid var(--line); padding: 4px; }
+  nav a { flex: 1 1 0; justify-content: center; min-height: 51px; padding: 0 4px; font-size: 0.95rem; }
+  .assistant { padding: 12px 14px; }
+  .assistant .quiet { font-size: 0.9rem; line-height: 1.35; }
+}
+@media (min-width: 701px) and (max-width: 940px) { .order { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 701px) and (max-height: 480px) { main { padding-top: 12px; } .assistant .quiet { font-size: 0.85rem; line-height: 1.3; } }

@@ -24,10 +24,10 @@
 
 <main>
 <section id="prescription" data-page="Prescription">
+  <h1>What does your glasses prescription say?</h1>
+  <p class="lead">Copy the numbers from the paper. When they make sense, the chart comes into focus.</p>
   <div class="split">
     <div>
-      <h1>What does your glasses prescription say?</h1>
-      <p class="lead">Copy the numbers from the paper. When they make sense, the chart comes into focus.</p>
       <form id="rx-form" class="slip" autocomplete="off">
     <div class="eyes">
       <fieldset class="eye">
@@ -55,10 +55,9 @@
     </div>
     <p class="quiet">Leave a box empty if the paper has no number there.</p>
   </form>
-      <div class="actions">
-        <a class="button" href="#lenses">See lenses that fit</a>
-        <button type="button" id="sample" class="plain">Use sample numbers</button>
-        <button type="button" id="clear" class="bare">Clear</button>
+      <div id="checks-area" role="status" hidden>
+        <h2 id="checks-title"></h2>
+        <ul id="checks"></ul>
       </div>
       <p class="quiet small">Your numbers are never saved. They leave this browser tab only if you use the assistant or send a request.</p>
     </div>
@@ -67,11 +66,12 @@
       <figcaption id="chart-caption"></figcaption>
     </figure>
   </div>
-  <div id="checks-area" role="status" hidden>
-    <h2 id="checks-title"></h2>
-    <ul id="checks"></ul>
-  </div>
   <div id="meaning" class="meaning"></div>
+  <div class="bar">
+    <a class="button" href="#lenses">See lenses that fit</a>
+    <button type="button" id="sample" class="plain">Use a sample</button>
+    <button type="button" id="clear" class="bare">Clear</button>
+  </div>
 </section>
 
 <section id="lenses" data-page="Lenses" hidden>
@@ -93,6 +93,10 @@
       <div id="lens-list" aria-live="polite"></div>
     </div>
   </div>
+  <div id="lens-bar" class="bar">
+    <p id="lens-best"></p>
+    <button type="button" id="lens-action"></button>
+  </div>
 </section>
 
 <section id="sellers" data-page="Sellers" hidden>
@@ -111,21 +115,23 @@
         <p>Fits lenses in its own frames in 7 to 10 business days. You cannot order from it.</p>
         <a href="{{LAB}}/">Open the seller's page</a>
       </article>
-      <div class="actions"><button type="button" data-ask="Which lens fits me best, and can both sellers make it? Compare them.">Let the assistant ask both</button></div>
-      <p class="quiet small">It asks you before it contacts a seller. They get the lens type, your strongest power and your reading addition, nothing else.</p>
+      <p class="quiet small">The assistant can ask both for you. It asks you before it contacts a seller. They get the lens type, your strongest power and your reading addition, nothing else.</p>
     </div>
     <div class="request">
       <h2 id="request-title" tabindex="-1">Your request to McDaves</h2>
       <div id="request-empty">
         <p>Pick a lens and your message is written here, ready to read.</p>
-        <a class="button plain" href="#lenses">Choose a lens</a>
       </div>
       <div id="request" hidden>
         <pre id="request-text"></pre>
-        <a id="request-send" class="button" target="_blank" rel="noopener noreferrer">Open in WhatsApp</a>
         <p class="quiet small">This is a real shop. Nothing is sent until you press send in WhatsApp.</p>
       </div>
     </div>
+  </div>
+  <div class="bar">
+    <a id="request-choose" class="button" href="#lenses">Choose a lens</a>
+    <a id="request-send" class="button" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
+    <button type="button" class="plain" data-ask="Which lens fits me best, and can both sellers make it? Compare them.">Ask both sellers</button>
   </div>
 </section>
 
@@ -134,6 +140,11 @@
     <div class="assistant">
       <h1>Ask the assistant</h1>
     <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div class="asks" role="group" aria-label="Questions to try">
+      <button type="button" data-ask="Explain my prescription in plain words.">Explain my prescription</button>
+      <button type="button" data-ask="Which lens fits me best, and why?">Which lens fits me best?</button>
+      <button type="button" data-ask="Can both sellers make my lenses? Compare price and time.">Compare both sellers</button>
+    </div>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
       <div class="assistant-panels">
@@ -146,12 +157,6 @@
     <aside>
       <p class="notice">Lens Finder can make mistakes. Check this with your optician before you order.</p>
       <p id="draft-ready" class="ready" hidden>Your request is written. <a href="#sellers">Read it in Sellers</a></p>
-      <h2>Try asking</h2>
-      <div class="asks">
-        <button type="button" data-ask="Explain my prescription in plain words.">Explain my prescription</button>
-        <button type="button" data-ask="Which lens fits me best, and why?">Which lens fits me best?</button>
-        <button type="button" data-ask="Can both sellers make my lenses? Compare price and time.">Compare both sellers</button>
-      </div>
       <h2>See it work</h2>
       <p>No AI account yet? <a href="#live">Watch a recorded example</a> in the live view.</p>
       <details class="shared">

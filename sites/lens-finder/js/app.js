@@ -89,8 +89,23 @@ function drawChecks(rx) {
   for (const field of ["pd", "written"]) $(`#${field}`).setAttribute("aria-invalid", String(rx.errors.some((item) => item.field === field)));
 }
 
-function drawLenses() {
+function askFor(lensId) {
+  finder.draftRequest(lensId, "page");
+  location.hash = "#sellers";
+}
+
+// The bar that stays in view: a request for the best lens, or the way to what is missing.
+function drawLensBar(rx, match) {
+  const best = match.ok ? match.lenses[0] : null;
+  $("#lens-bar").hidden = rx.ready && !best;
+  $("#lens-best").textContent = best ? `Best fit: ${best.name}` : "";
+  $("#lens-action").textContent = best ? "Write a request" : rx.started ? "Fix your numbers" : "Type your numbers first";
+  $("#lens-action").onclick = () => (best ? askFor(best.id) : (location.hash = "#prescription"));
+}
+
+function drawLenses(rx) {
   const match = finder.matches();
+  drawLensBar(rx, match);
   if (!match.ok) {
     $("#lens-list").replaceChildren(make("p", "quiet", match.reason));
     return;
@@ -107,13 +122,12 @@ function drawLenses() {
       lens.watch.forEach((reason) => watch.append(make("li", "", reason)));
       words.append(make("p", "watch-title", "Know before you choose"), watch);
     }
-    const button = make("button", index ? "plain" : "", "Write a request");
-    button.type = "button";
-    button.addEventListener("click", () => {
-      finder.draftRequest(lens.id, "page");
-      location.hash = "#sellers";
-    });
-    words.append(button);
+    if (index) {
+      const button = make("button", "plain", "Write a request for this");
+      button.type = "button";
+      button.addEventListener("click", () => askFor(lens.id));
+      words.append(button);
+    }
     card.append(lensPicture(lens.id), words);
     return card;
   });
@@ -124,6 +138,8 @@ function drawLenses() {
 function drawRequest() {
   const { draft } = finder;
   $("#request").hidden = !draft;
+  $("#request-send").hidden = !draft;
+  $("#request-choose").hidden = Boolean(draft);
   $("#request-empty").hidden = Boolean(draft);
   $("#draft-ready").hidden = !draft;
   if (!draft) return;
@@ -149,7 +165,7 @@ function draw(source) {
   drawCaption(rx);
   drawMeaning(rx);
   drawChecks(rx);
-  drawLenses();
+  drawLenses(rx);
   drawRequest();
   drawShared(rx);
 }

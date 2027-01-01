@@ -50,7 +50,9 @@ export async function mountAssistant({ greeting, onConsent }) {
     if (needsKey(engine)) {
       status.textContent = "The assistant needs your AI account. Connect it below. Everything else on this site works without it.";
     } else {
+      // Still announced, but the room on screen goes to the chat.
       status.textContent = "The assistant is ready.";
+      status.classList.add("hidden");
       const first = $("#ns-msgs .ns-msg.bot");
       if (first) first.textContent = greeting;
     }

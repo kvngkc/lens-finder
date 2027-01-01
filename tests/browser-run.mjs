@@ -84,7 +84,19 @@ try {
   const shot = (page, name, full = true) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: full });
   const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-  const page = await open({ width: 1280, height: 900 });
+  // The main button of a page is on screen, above the phone menu, before any scrolling.
+  const inView = async (target, selector) => {
+    const hidden = await target.evaluate((wanted) => {
+      const button = [...document.querySelectorAll(wanted)].filter((item) => item.getClientRects().length).at(-1);
+      if (!button) return "is not shown";
+      const box = button.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return box.top >= 0 && box.right <= innerWidth && button.contains(top) ? "" : `is off screen or covered (${Math.round(box.bottom)} of ${innerHeight})`;
+    }, selector);
+    assert.equal(hidden, "", `${selector} ${hidden} at ${JSON.stringify(target.viewportSize())}`);
+  };
+
+  const page = await open({ width: 1280, height: 660 });
   await page.goto(HOME);
   await page.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
   await shot(page, "1-empty");
@@ -122,6 +134,8 @@ try {
     await page.click('nav a[href="#live"]');
     if (who === "McDaves") await shot(page, "4-waiting");
     await page.click("#live-waiting a");
+    await card.locator("button", { hasText: /^Allow/ }).first().waitFor();
+    await inView(page, "#ns-msgs .ns-consent button");
     await card.locator("button", { hasText: /^Allow/ }).first().click();
   }
   await page.locator("#ns-msgs", { hasText: "Keep your frame" }).waitFor();
@@ -172,10 +186,41 @@ try {
     assert.ok(await wide(phone) <= 0, `${name} scrolls sideways`);
     await shot(phone, name);
   }
+  for (const size of [{ width: 360, height: 640 }, { width: 820, height: 1100 }, { width: 1024, height: 700 }, { width: 1366, height: 650 }]) {
+    const screen = await open(size);
+    const look = async (name, ...buttons) => {
+      await screen.evaluate((id) => { location.hash = id; }, name);
+      await screen.locator(`#${name}`).waitFor();
+      for (const button of buttons) await inView(screen, button);
+      assert.ok(await wide(screen) <= 0, `${name} scrolls sideways at ${size.width}`);
+    };
+    await screen.goto(HOME);
+    await screen.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
+    await look("lenses", "#lens-action");
+    await look("prescription", '.bar a[href="#lenses"]', "#sample", "#clear");
+    await screen.click("#sample");
+    await look("prescription", '.bar a[href="#lenses"]');
+    await look("sellers", "#request-choose", "#sellers [data-ask]");
+    await look("lenses", "#lens-action");
+    await screen.click("#lens-action");
+    await look("sellers", "#request-send", "#sellers [data-ask]");
+    await look("assistant", "#ns-input", "#ns-send");
+    await look("live", "#live-play");
+    for (const [url, next] of [["http://localhost:8081", "#prices-page .button"], ["http://localhost:8083", "#prices-page .button"]]) {
+      await screen.goto(url);
+      await screen.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
+      await look("prices-page", next);
+      await look("check", "#order-form button");
+      await look("assistant", "#ns-input", "#ns-send");
+    }
+    await screen.context().close();
+  }
   // A first visit, with no AI account: the page says so and the example still plays.
-  const visitor = await open({ width: 1280, height: 900 }, false);
+  const visitor = await open({ width: 1280, height: 660 }, false);
   await visitor.goto(`${HOME}/#assistant`);
   await visitor.locator("#assistant-status", { hasText: "needs your AI account" }).waitFor();
+  await inView(visitor, "#ns-key");
+  await inView(visitor, "#ns-apply");
   await shot(visitor, "7-no-account");
   assert.deepEqual(problems, []);
   console.log(`Browser run passed: ${sent.length} model calls.`);
