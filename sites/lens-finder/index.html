@@ -138,25 +138,25 @@
 </section>
 
 <section id="assistant" data-page="Assistant" hidden>
-  <div class="side-right">
-    <div class="assistant">
-      <h1>Ask the assistant</h1>
-    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <h1 class="hidden">Ask the assistant</h1>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="chat"></div>
     <div class="asks" role="group" aria-label="Questions to try">
       <button type="button" data-needs="numbers" data-ask="Explain my prescription in plain words.">Explain my prescription</button>
       <button type="button" data-needs="lenses" data-ask="Which lens fits me best, and why?">Which lens fits me best?</button>
       <button type="button" data-needs="lenses" data-ask="Can both sellers make my lenses? Compare price and time.">Compare both sellers</button>
     </div>
-    <div id="agent-app">
-      <div data-ns-slot="header"></div>
-      <div class="assistant-panels">
-        <div data-ns-slot="chat"></div>
-        <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="agents"></div></details>
-      </div>
+    <div class="under">
+      <p class="notice">Lens Finder can make mistakes. Check this with your optician before you order.</p>
+      <p id="draft-ready" class="ready" hidden>Your request is written. <a href="#sellers">Read it in Sellers</a></p>
+    </div>
+    <div class="extras">
+      <p>No AI account yet? <a href="#live">Watch a recorded example</a> in the live view.</p>
       <div data-ns-slot="settings"></div>
       <details id="backup-keys">
         <summary>Add a backup key</summary>
-        <p>When your AI account reaches its limit, the assistant carries on with the next key here. Use a different provider: Google's limit is shared by all keys of one project.</p>
+        <p>When your AI account reaches its limit or does not answer, the assistant carries on with the next key here. Use a different provider: Google's limit is shared by all keys of one project.</p>
         <form>
           <label for="backup-key">Backup key</label>
           <div><input id="backup-key" type="password" autocomplete="off" placeholder="OpenRouter, Groq, Google"><button>Add key</button></div>
@@ -165,18 +165,12 @@
         <ol></ol>
         <p class="quiet small">Keys stay in this browser. If a backup takes over, your chat and your form go to that provider.</p>
       </details>
-    </div>
-    </div>
-    <aside>
-      <p class="notice">Lens Finder can make mistakes. Check this with your optician before you order.</p>
-      <p id="draft-ready" class="ready" hidden>Your request is written. <a href="#sellers">Read it in Sellers</a></p>
-      <h2>See it work</h2>
-      <p>No AI account yet? <a href="#live">Watch a recorded example</a> in the live view.</p>
       <details class="shared">
         <summary>What goes to your AI provider</summary>
         <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> If a backup key takes over, they go to that provider too. To keep your numbers out of it, clear the form first.</p>
       </details>
-    </aside>
+      <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="header"></div><div data-ns-slot="agents"></div></details>
+    </div>
   </div>
 </section>
 

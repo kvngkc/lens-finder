@@ -87,6 +87,7 @@ test("no agent is offered the runtime's form tool, and an empty form says what t
   assert.equal("missing" in run(filled(), "get_prescription"), false);
 });
 
+// An answer is a status to refuse with, "silent", or what the model says. "key model" beats "key".
 function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
   const store = new Map();
   const names = { AIza: ["Google", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini"], gsk_: ["Groq", "https://groq.test/v1", "oss"], "sk-o": ["OpenRouter", "https://or.test/v1", "free"] };
@@ -95,6 +96,7 @@ function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
     providerFor: (key) => { const found = names[key.slice(0, 4)]; return found ? { name: found[0], router: found[1], model: found[2] } : null; },
     storage: { getItem: (name) => store.get(name) ?? null, setItem: (name, value) => store.set(name, value) },
     now: () => time.now,
+    silence: 20,
   });
   for (const key of saved) assert.equal(backups.add(key), "");
   const calls = [];
@@ -102,7 +104,8 @@ function backupSetup(answers, saved = ["gsk_b", "sk-or-c"]) {
     constructor({ baseUrl, apiKey }) { Object.assign(this, { baseUrl, apiKey }); }
     async chat(call) {
       calls.push({ key: this.apiKey, router: this.baseUrl, model: call.model, messages: call.messages });
-      const answer = answers[this.apiKey];
+      const answer = answers[`${this.apiKey} ${call.model}`] ?? answers[this.apiKey];
+      if (answer === "silent") return new Promise((_, reject) => call.signal.addEventListener("abort", () => reject(call.signal.reason)));
       if (typeof answer === "number") throw Object.assign(new Error(`refused ${answer}`), { status: answer });
       return answer;
     }
@@ -117,18 +120,18 @@ test("a refused AI key hands the same call to the next key, and rests", async ()
   const switches = [];
   backups.onSwitch = (from, to) => switches.push(`${from}>${to}`);
   assert.equal(await ask(), "ok");
-  assert.deepEqual(switches, ["Google>Groq", "Groq>OpenRouter"]);
+  assert.deepEqual(switches, ["Google>Gemini 3.5 Flash-Lite", "Gemini 3.5 Flash-Lite>Groq", "Groq>OpenRouter"]);
   assert.deepEqual(calls.at(-1), { key: "sk-or-c", router: "https://or.test/v1", model: "free", messages: [] });
   assert.equal(await ask(), "ok");
-  assert.equal(calls.length, 4, "the resting keys are not tried again");
+  assert.equal(calls.length, 5, "the resting keys are not tried again");
   time.now += 11 * 60000;
   await ask();
-  assert.equal(calls.length, 7, "after the rest they are");
+  assert.equal(calls.length, 9, "after the rest they are");
 });
 
 test("backup keys: when every key is refused, a wrong request, a stop, and what may be added", async () => {
   const all = backupSetup({ AIza_a: 429, gsk_b: 401, "sk-or-c": 503 });
-  await assert.rejects(all.ask(), /refused 429 Backup keys tried: Groq \(HTTP 401\), OpenRouter \(HTTP 503\)/);
+  await assert.rejects(all.ask(), /refused 429 Also tried: Gemini 3\.5 Flash-Lite \(HTTP 429\), Groq \(HTTP 401\), OpenRouter \(HTTP 503\)/);
   const wrong = backupSetup({ AIza_a: 400 });
   await assert.rejects(wrong.ask(), /refused 400$/);
   assert.equal(wrong.calls.length, 1);
@@ -145,6 +148,52 @@ test("backup keys: when every key is refused, a wrong request, a stop, and what 
   none.backups.add("gsk_b");
   none.backups.remove(0);
   assert.deepEqual(none.backups.list(), []);
+});
+
+test("one Google key: the lighter Gemini model takes over from a busy or silent one", async () => {
+  for (const problem of [429, "silent"]) {
+    const { backups, calls, ask } = backupSetup({ AIza_a: "ok", "AIza_a gemini": problem }, []);
+    const switches = [];
+    backups.onSwitch = (from, to, silent) => switches.push([from, to, !!silent]);
+    assert.equal(await ask(), "ok");
+    assert.deepEqual(switches, [["Google", "Gemini 3.5 Flash-Lite", problem === "silent"]]);
+    assert.deepEqual(calls.map((call) => call.model), ["gemini", "models/gemini-3.5-flash-lite"]);
+    await ask();
+    assert.equal(calls.length, 3, "the first model rests");
+  }
+  const badKey = backupSetup({ AIza_a: 401, gsk_b: "ok" }, ["gsk_b"]);
+  assert.equal(await badKey.ask(), "ok");
+  assert.deepEqual(badKey.calls.map((call) => call.key), ["AIza_a", "gsk_b"], "a bad key is not tried with another model");
+  // Nobody is left to take over, so the last one keeps its time until the message's own limit.
+  const last = backupSetup({ AIza_a: "silent" }, []);
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(new Error("90 seconds")), 80);
+  await assert.rejects(last.ask({ signal: stop.signal }), /90 seconds/);
+  assert.equal(last.calls.length, 2);
+});
+
+test("listening: an answer that has started is never cut off, and only Gemini gets the extra setting", async () => {
+  const { backups } = backupSetup({}, []);
+  const bodies = [];
+  const scope = { fetch: async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return new Response(new ReadableStream({ async start(out) {
+      out.enqueue(new TextEncoder().encode("one "));
+      await new Promise((wait) => setTimeout(wait, 60));
+      out.enqueue(new TextEncoder().encode("two"));
+      out.close();
+    } }), { headers: { "X-Route": "kept" } });
+  } };
+  backups.listen(scope);
+  const go = (url) => backups.inTime(undefined, false, async (signal) => {
+    const response = await scope.fetch(url, { body: '{"model":"m"}', signal });
+    assert.equal(response.headers.get("X-Route"), "kept");
+    return response.text();
+  });
+  assert.equal(await go("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"), "one two");
+  assert.equal(await go("https://groq.test/v1/chat/completions"), "one two");
+  await scope.fetch("https://generativelanguage.googleapis.com/x", { body: '{"model":"m"}' }).then((response) => response.text());
+  assert.deepEqual(bodies, [{ model: "m", reasoning_effort: "low" }, { model: "m" }, { model: "m" }]);
 });
 
 test("a history moves between Gemini and other providers", () => {

@@ -3,7 +3,7 @@
 /* An optician's test room: one lit red and green letter chart, everything else quiet. */
 :root {
   --ink: #10211d; --soft: #4b5f59; --paper: #edf3f1; --line: #c6d4cf; --main: #10211d; --dark: #132b25;
-  --menu: 216px; --around: 262px;
+  --menu: 216px; --around: 84px;
   --minus: #c3291f; --plus: #17774a; --red: #e8503f; --green: #3fae70;
 }
 body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.5 Atkinson, system-ui, sans-serif; }
@@ -47,7 +47,6 @@ input[aria-invalid="true"] { border: 2.5px solid var(--minus); }
 
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: start; }
 .side-left { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 44px; align-items: start; }
-.side-right { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 40px; align-items: start; }
 
 .eyes { display: grid; gap: 12px; }
 .eye { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -109,7 +108,7 @@ figcaption { margin-top: 10px; color: var(--soft); font-size: 0.95rem; }
 .fade-far { stop-color: #fff; stop-opacity: 0; } .fade-near { stop-color: #fff; stop-opacity: 1; }
 .glare { fill: #fff; opacity: 0.85; }
 .note { max-width: 70ch; margin: 12px 0 0; }
-.notice { background: #fff1c9; color: #443000; padding: 12px 16px; border-radius: 6px; margin: 16px 0; font-weight: 650; }
+.notice { color: #8a5a00; font-size: 0.9rem; font-weight: 600; margin: 12px 0; }
 
 .seller { padding: 20px 0; border-top: 1px solid var(--line); }
 .seller h2 { margin: 0 0 4px; }
@@ -122,10 +121,22 @@ figcaption { margin-top: 10px; color: var(--soft); font-size: 0.95rem; }
 .asks { display: flex; gap: 8px; margin: 4px 0 8px; overflow-x: auto; scrollbar-width: none; }
 .asks button { flex: none; min-height: 44px; padding: 6px 16px; background: var(--paper); border-color: var(--paper); color: var(--ink); font-weight: 600; }
 .asks button:hover { background: #dfe9e6; }
-aside .notice { margin-top: 0; }
-.ready { background: #d9f3cf; padding: 12px 16px; border-radius: 6px; font-weight: 650; }
-.shared { margin-top: 20px; }
-#backup-keys { margin-top: 8px; max-width: 70ch; }
+/* The chat comes first. Everything else on this page is small and under it. */
+#agent-app { max-width: 860px; }
+#agent-app .asks { margin: 0; padding: 8px 10px 0; }
+#agent-app .asks button { min-height: 40px; padding: 4px 14px; font-size: 0.95rem; }
+#agent-app > .asks { display: none; }
+/* With no AI account yet, connecting one comes first. */
+#assistant-status:not(.hidden) ~ #agent-app:has([data-ns-slot="settings"] details[open]) .extras { order: -1; margin: 0 0 14px; padding: 0; border: 0; }
+.under { display: flex; flex-wrap: wrap; align-items: start; gap: 0 12px; min-height: 46px; padding-top: 6px; }
+.under .notice { flex: 1 1 200px; }
+.under .ready { order: 1; flex: 1 0 100%; }
+#agent-app #ns-newchat { min-height: 32px; padding: 0 4px !important; border: 0 !important; color: var(--soft) !important; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.under p { margin: 0 0 2px; font-size: 0.85rem; line-height: 1.35; }
+.ready { color: var(--plus); font-weight: 600; } .ready a { color: inherit; }
+.extras { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 0.95rem; }
+.extras > details, .extras > [data-ns-slot] { margin-top: 8px; }
+#backup-keys { max-width: 70ch; }
 #backup-keys summary { cursor: pointer; font-weight: 650; min-height: 32px; }
 #backup-keys p { margin: 0 0 8px; }
 #backup-keys form div { display: flex; gap: 8px; margin: 4px 0 8px; }
@@ -187,7 +198,6 @@ footer p { max-width: 80ch; margin: 0; }
   main, footer { padding-left: 26px; padding-right: 26px; }
   .split, .side-left { gap: 30px; }
   .side-left { grid-template-columns: 250px minmax(0, 1fr); }
-  .side-right { grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; }
   .fields { gap: 8px; }
   .lens.best, .lens { grid-template-columns: 170px minmax(0, 1fr); gap: 22px; }
   .lens.best { padding: 22px; }
@@ -195,7 +205,7 @@ footer p { max-width: 80ch; margin: 0; }
   .live-map { padding: 32px 22px; gap: 44px 32px; }
 }
 @media (max-width: 940px) {
-  .split, #prescription .split, .side-left, .side-right { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .split, #prescription .split, .side-left { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .needs-area { position: static; }
   .needs { grid-template-columns: 1fr 1fr; }
   /* A written request comes before the sellers, so the message is what you see. */
@@ -207,11 +217,11 @@ footer p { max-width: 80ch; margin: 0; }
   nav a { min-height: 58px; }
   main { padding-top: 14px; }
   .bar { padding: 6px 0; margin-top: 10px; }
-  :root { --around: 214px; }
+  :root { --around: 68px; }
 }
 /* Phone: a menu on the left would take a quarter of the width, so it sits under the thumb. */
 @media (max-width: 760px) {
-  :root { --around: 262px; }
+  :root { --around: 176px; }
   body { display: block; padding-bottom: 66px; }
   main, footer { padding-left: 18px; padding-right: 18px; }
   main { padding-top: 6px; min-height: 0; }

@@ -60,7 +60,7 @@ function passOn(event) {
 }
 
 const booted = await mountAssistant({
-  greeting: "I can explain your prescription, match lenses to what you need, ask two sellers and compare their answers. Lens Finder can make mistakes, so check with your optician before you order.",
+  greeting: "I can explain your prescription, match lenses to what you need, ask two sellers and compare their answers.",
   onConsent: {
     asked: (info) => {
       waiting.hidden = false;
@@ -75,23 +75,30 @@ const booted = await mountAssistant({
   },
 });
 if (booted) {
+  // The suggested questions sit in the chat box, just above where the visitor types.
+  $("#ns-msgs").after($(".asks"));
+  $(".under").append($("#ns-newchat"));
+  const actions = [...document.querySelectorAll('#agent-app [data-ns-slot="chat"] details')].find((item) => /website actions? connected/.test(item.textContent));
+  if (actions) $(".agents-panel").append(actions);
   const [{ LlmClient }, { providerForApiKey }] = await Promise.all([import("./runtime/llm.js"), import("./runtime/ui.js")]);
   let storage = { getItem: () => null, setItem: () => { throw new Error("No storage"); } };
   try { storage = window.localStorage; } catch {}
   const backups = new BackupKeys({ providerFor: providerForApiKey, storage });
   const say = (text) => {
+    // Two sellers' agents can meet the same limit at once. Say it once.
+    if ([...document.querySelectorAll("#ns-msgs .switched")].at(-1)?.textContent === text) return;
     const line = document.createElement("div");
     line.className = "ns-msg bot switched";
     line.textContent = text;
     $("#ns-msgs")?.append(line);
     line.scrollIntoView({ block: "nearest" });
   };
-  backups.onSwitch = (from, to) => say(`${from} refused the call, so ${to} takes over.`);
+  backups.onSwitch = (from, to, silent) => say(`${from} ${silent ? "did not answer in time" : "refused the call"}, so ${to} takes over.`);
   backups.onNoBackup = () => {
     $("#backup-keys").open = true;
-    $("#backup-keys").scrollIntoView({ block: "center" });
-    say("You can add a backup key from another provider above. It takes over when this happens.");
+    say("You can add a backup key from another provider under this chat. It takes over when this happens.");
   };
+  backups.listen(window);
   backups.attach(LlmClient);
   drawBackupKeys($("#backup-keys"), backups, () => booted.engine.byokKey);
 }

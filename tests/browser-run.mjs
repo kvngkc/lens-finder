@@ -268,6 +268,33 @@ try {
   assert.ok(await wide(limited) <= 0, "backup keys scroll sideways");
   assert.deepEqual(used.slice(-2), ["api.groq.com Bearer gsk_backup", "api.groq.com Bearer gsk_backup"]);
   await shot(limited, "9-backup-used", false);
+  // The first Gemini model never answers, as on a real phone on 1 January. The lighter one
+  // takes over in time for both sellers to be asked.
+  const silent = await open({ width: 508, height: 960 });
+  await silent.context().addInitScript(() => localStorage.setItem("lens-finder-backup-keys", '["AIza-silent"]'));
+  const asked = [];
+  await silent.context().route("**/chat/completions", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fallback();
+    if (!request.url().includes("googleapis")) return route.fulfill({ status: 429, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: "{}" });
+    const { model, reasoning_effort } = request.postDataJSON();
+    asked.push(`${model} ${reasoning_effort}`);
+    return model.endsWith("3.8-flash") ? undefined : route.fallback();
+  });
+  await silent.goto(HOME);
+  await silent.locator("#assistant-status", { hasText: "ready" }).waitFor({ state: "attached" });
+  await silent.click("#sample");
+  await silent.click('nav a[href="#assistant"]');
+  await silent.click(".ns-chat .asks button:nth-child(3)");
+  await silent.click("#ns-send");
+  await silent.locator("#ns-msgs", { hasText: "did not answer in time, so Gemini 3.5 Flash-Lite takes over" }).waitFor({ timeout: 20000 });
+  for (let card = 0; card < 2; card++) await silent.locator("#ns-msgs .ns-consent-actions button").first().click();
+  await silent.locator("#ns-msgs", { hasText: "Both sellers can make it" }).waitFor();
+  await shot(silent, "10-silent-model", false);
+  assert.equal(asked.filter((line) => line.includes("3.8-flash")).length, 1, "the silent model is asked once");
+  assert.ok(asked.every((line) => line.endsWith(" low")));
+  await silent.click('nav a[href="#live"]');
+  await shot(silent, "11-silent-live", true);
   console.log(`Browser run passed: ${sent.length} model calls.`);
 } finally {
   await browser.close();
