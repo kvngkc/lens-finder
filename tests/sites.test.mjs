@@ -206,6 +206,9 @@ test("models are ranked from the provider's own list", () => {
     ["gpt-9-mini", "gpt-9", "gpt-9-nano", "gpt-8-mini"]);
   assert.deepEqual(rankModels(ids("claude-opus-9", "claude-haiku-4-5-20251001", "claude-haiku-4-6-20260101")), ["claude-haiku-4-6-20260101", "claude-haiku-4-5-20251001"], "never a costly model by itself");
   assert.deepEqual(rankModels(ids("only-model")), ["only-model"]);
+  // A service that resells many makers' models, such as Otari: the suggested one goes first. This is the
+  // list the organisers' check gives the page, and another maker's name there would be refused.
+  assert.equal(rankModels(ids("alibaba/qwen9-flash", "gpt-9", "models/gemini-9-flash", "claude-haiku-9", "openai/oss-9"), "alibaba/qwen9-flash")[0], "alibaba/qwen9-flash");
   const priced = (id, prompt, tools = true) => ({ id, pricing: { prompt, completion: prompt }, supported_parameters: tools ? ["tools"] : [] });
   assert.deepEqual(rankModels([priced("a/x-mini", "0.1"), priced("b/y:free", "0"), priced("c/z:free", "0", false)], "gone/model:free"), ["b/y:free"]);
 });

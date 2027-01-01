@@ -42,7 +42,10 @@ export function rankModels(list, usual = "") {
   const mixed = sorted.map((_, turn) => Object.values(groups).flatMap((group) => group[turn] || [])).flat();
   const suggested = chat.find(isUsual);
   const rest = mixed.filter((item) => !isUsual(item));
-  if (suggested) rest.splice(noCost.length || !light.length ? 0 : 1, 0, suggested);
+  // "maker/model" means a service that resells many makers' models. Some of those fail on every
+  // request, so there the suggested one, known to work, goes first.
+  const first = noCost.length || !light.length || bare(usual).includes("/");
+  if (suggested) rest.splice(first ? 0 : 1, 0, suggested);
   return rest.slice(0, TRIES).map((item) => item.id);
 }
 

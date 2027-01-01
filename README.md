@@ -62,3 +62,7 @@ Each site shows one page at a time (`#prescription`, `#lenses`, `#sellers`, `#as
 `js/live-state.js` turns the runtime's own trace into the picture, so it shows what really happened. "Play an example" replays `example-run.json`: a real run of these agents, with the AI's sentences scripted by `tests/browser-run.mjs --save-example`. Replace it with a run on a real AI account: after the run, save `lensFinderRun()` from the browser console with a `caption`.
 
 `vendor/agentify-website` is the organisers' runtime and build script, copied unchanged (Apache-2.0).
+
+## Licence
+
+Apache 2.0 (`LICENSE`), the same as the organisers' runtime in `vendor/`. The two fonts keep their own licence (`fonts/*-OFL.txt`).

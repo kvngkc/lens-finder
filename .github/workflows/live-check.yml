@@ -28,7 +28,16 @@ jobs:
           git fetch -q --depth 1 https://github.com/cognizant-ai-labs/agentic-web main
           git checkout -q FETCH_HEAD && git log -1 --format='Their version: %H %cd'
       - name: Check the public site
-        run: node "$RUNNER_TEMP/aw/conformance/check_site.mjs" "https://${{ matrix.site }}.vercel.app/" --scripted-only --chrome "$(which google-chrome)"
+        run: |
+          code=0
+          node "$RUNNER_TEMP/aw/conformance/check_site.mjs" "https://${{ matrix.site }}.vercel.app/" --scripted-only --json --chrome "$(which google-chrome)" > report.json || code=$?
+          jq -r '(.checks[] | "\(.status) \(.code) \(.title)"), .summary, "The page used: \(.page.provider) \(.page.model)"' report.json
+          exit $code
+      - name: Check the page asks for the model it publishes
+        # Judges send one request to a real provider with the model the page chose. Another name fails Stage 1.
+        run: |
+          want=$(curl -sf "https://${{ matrix.site }}.vercel.app/${{ matrix.network }}.network.json" | jq -r '[.. | .model_name? // empty][0]')
+          test -n "$want" && test "$(jq -r .page.model report.json)" = "$want"
       - name: Check the sellers can be called from Lens Finder
         if: always() && matrix.site != 'lens-finder-demo'
         run: node vendor/agentify-website/scripts/check_partner.mjs "https://${{ matrix.site }}.vercel.app/${{ matrix.network }}" --origin https://lens-finder-demo.vercel.app
