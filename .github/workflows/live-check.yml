@@ -1,0 +1,43 @@
+# Runs the organisers' own conformance check on the three public sites.
+# With no AI key set, their script stands in for the model and the one real request is skipped.
+name: Live site check
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { site: lens-finder-demo, network: lens_finder }
+          - { site: mcdaves-seller-demo, network: mcdaves_opticals }
+          - { site: sample-lens-lab-demo, network: sample_lens_lab }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the organisers' check
+        run: |
+          git init -q "$RUNNER_TEMP/aw" && cd "$RUNNER_TEMP/aw"
+          git fetch -q --depth 1 https://github.com/cognizant-ai-labs/agentic-web main
+          git checkout -q FETCH_HEAD && git log -1 --format='Their version: %H %cd'
+      - name: Check the public site
+        run: |
+          code=0
+          node "$RUNNER_TEMP/aw/conformance/check_site.mjs" "https://${{ matrix.site }}.vercel.app/" --json --chrome "$(which google-chrome)" > report.json || code=$?
+          jq -r '(.checks[] | "\(.status) \(.code) \(.title)"), .summary, "The page used: \(.page.provider) \(.page.model)"' report.json
+          exit $code
+      - name: Check the page asks for the model it publishes
+        # Judges send one request to a real provider with the model the page chose. Another name fails Stage 1.
+        run: |
+          want=$(curl -sf "https://${{ matrix.site }}.vercel.app/${{ matrix.network }}.network.json" | jq -r '[.. | .model_name? // empty][0]')
+          test -n "$want" && test "$(jq -r .page.model report.json)" = "$want"
+      - name: Check the sellers can be called from Lens Finder
+        if: always() && matrix.site != 'lens-finder-demo'
+        run: node vendor/agentify-website/scripts/check_partner.mjs "https://${{ matrix.site }}.vercel.app/${{ matrix.network }}" --origin https://lens-finder-demo.vercel.app

@@ -1,0 +1,10 @@
+{
+  "name": "lens-finder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs all local",
+    "test": "node build.mjs all local && node --test \"tests/*.test.mjs\"",
+    "serve": "node serve.mjs"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "NAME": "Sample Lens Lab",
+  "AGENT": "sample_lab_desk",
+  "THEME": "#6a3fa0",
+  "DESCRIPTION": "Ask this made-up lens lab what it makes, its sample prices and how long it takes.",
+  "AGENT_DESCRIPTION": "Answers for the Sample Lens Lab, a made-up seller in the Lens Finder demo: what it can make, sample prices and time.",
+  "ROLE": "You are the assistant on the Sample Lens Lab page, a made-up seller for the Lens Finder demo. You answer about its clear, anti-glare, blue cut, photochromic and progressive lenses. Always say the lab is made up.",
+  "EXTRA": "- Nobody can order here. Say so if asked.",
+  "QUERIES": [
+    "Can you make anti-glare lenses if my strongest power is -7.00?",
+    "How much are progressive lenses with a +2.00 reading addition and a strongest power of -3.00?",
+    "Do you make bifocal lenses?",
+    "Are you a real shop?",
+    "Can I pay for an order here?"
+  ]
+}

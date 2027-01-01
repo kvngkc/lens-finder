@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample Lens Lab: a made-up seller</title>
+<meta name="description" content="A made-up lens seller for the Lens Finder demo.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header class="top"><a class="name" href="#prices-page">Sample Lens Lab</a>
+<nav aria-label="Sample Lens Lab"><a href="#prices-page" aria-controls="prices-page">Prices</a><a href="#check" aria-controls="check">Check</a><a href="#assistant" aria-controls="assistant">Ask the lab</a></nav></header>
+<main>
+<section id="prices-page" data-page="Prices">
+<div class="intro">
+  <h1>A second seller, for testing</h1>
+  <p class="stamp">This seller is made up. You cannot order here.</p>
+  <p class="lead">It exists so <a href="{{FINDER}}/">Lens Finder</a> has a second seller to ask. Its lenses, prices and times are invented.</p>
+  <p class="next"><a class="button" href="#check">Check a power</a><a class="button plain" href="#assistant">Ask the lab</a></p>
+</div>
+<div>
+  <h2>Invented lenses and prices</h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Lens</th><th scope="col">What it does</th><th scope="col">Sample price</th></tr></thead>
+    <tbody id="prices"></tbody>
+  </table></div>
+  <p class="quiet">Per pair, fitted in the lab's own frames, in 7 to 10 business days from stock or 14 to 20 made to order. The stock is invented too. No bifocals.</p>
+</div>
+</section>
+<section id="check" data-page="Can we make yours?" hidden>
+  <h2>Can we make yours?</h2>
+  <form id="order-form" class="order">
+    <label>Lens <select id="order-lens"></select></label>
+    <label>Strongest power <input id="order-power" placeholder="-2.75" maxlength="8" autocomplete="off"></label>
+    <label>Reading addition, if any <input id="order-add" placeholder="+2.00" maxlength="6" autocomplete="off"></label>
+    <button>Check</button>
+  </form>
+  <p id="order-answer" role="status"></p>
+</section>
+<section id="assistant" data-page="Ask the lab" hidden class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask the sample lab</h2>
+  <p class="quiet">Your messages and this page's facts go to the AI provider you choose below. Answers can be wrong: check with your optician and the seller before you order.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="agents"></div></details>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+</main>
+</body>
+</html>

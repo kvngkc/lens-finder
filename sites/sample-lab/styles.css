@@ -1,0 +1,15 @@
+@import url("core/seller.css");
+@font-face { font-family: Atkinson; src: url("fonts/atkinson.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+/* Ruled like test paper, so nobody takes it for a shop. */
+:root { --around: 276px; --ink: #271a3d; --soft: #5b4d73; --paper: #f5f2fa; --line: #cfc3e2; --main: #6a3fa0; }
+body { font: 18px/1.55 Atkinson, system-ui, sans-serif; background-image: repeating-linear-gradient(135deg, transparent 0 22px, #ece5f6 22px 24px); }
+h1 { font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.05; margin: 0 0 14px; }
+h2 { font-size: 1.4rem; margin: 0 0 12px; background: var(--paper); width: fit-content; }
+.assistant h2 { background: none; }
+.name { font-weight: 800; font-size: 1.3rem; }
+.stamp { display: inline-block; border: 4px solid var(--main); color: var(--main); background: #fff; font-weight: 800; font-size: 1.25rem; padding: 8px 16px; margin: 0 0 16px; }
+.lead, .quiet, #order-answer { background: var(--paper); max-width: 62ch; width: fit-content; }
+.assistant .quiet { background: none; }
+.order { background: #fff; padding: 16px; }
+@media (max-width: 700px) { :root { --around: 306px; } }
+.powers { margin: 4px 0 0; font-size: 0.9rem; font-weight: 600; }

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Lens Finder: understand your glasses prescription</title>
+<meta name="description" content="Type your glasses prescription, see what each number means, and find lens types that fit what you need.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#prescription">Lens Finder</a>
+  <nav aria-label="Lens Finder">
+    <a href="#prescription" aria-controls="prescription"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></svg>Prescription</a>
+    <a href="#lenses" aria-controls="lenses"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="13" r="4"/><circle cx="17.5" cy="13" r="4"/><path d="M10.5 12q1.500-1.500 3 0"/></svg>Lenses</a>
+    <a href="#sellers" aria-controls="sellers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/></svg>Sellers</a>
+    <a href="#assistant" aria-controls="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg>Assistant</a>
+    <a href="#live" aria-controls="live"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.500"/><circle cx="19" cy="6" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M7.500 11l9-4M7.500 13l9 4"/></svg>Live view</a>
+  </nav>
+</header>
+
+<main>
+<section id="prescription" data-page="Prescription">
+  <h1>What does your glasses prescription say?</h1>
+  <p class="notice" data-first="prescription" role="status" hidden></p>
+  <p class="lead">Copy the numbers from the paper. When they make sense, the chart comes into focus.</p>
+  <div class="split">
+    <div>
+      <form id="rx-form" class="slip" autocomplete="off">
+    <div class="eyes">
+      <fieldset class="eye">
+        <legend>Right eye <span>R or OD</span></legend>
+        <div class="fields">
+          <div class="field"><label for="right-sphere">Sphere <span>SPH</span></label><div class="signed"><select id="right-sphere-sign" aria-label="Right sphere, plus or minus"><option value="">±</option><option value="-">−</option><option value="+">+</option></select><input id="right-sphere" inputmode="decimal" placeholder="2.25" maxlength="8"></div></div>
+          <div class="field"><label for="right-cylinder">Cylinder <span>CYL</span></label><div class="signed"><select id="right-cylinder-sign" aria-label="Right cylinder, plus or minus"><option value="">±</option><option value="-">−</option><option value="+">+</option></select><input id="right-cylinder" inputmode="decimal" placeholder="0.50" maxlength="8"></div></div>
+          <div class="field"><label for="right-axis">Axis</label><input id="right-axis" inputmode="numeric" placeholder="90" maxlength="4"></div>
+          <div class="field"><label for="right-add">Add <span>reading</span></label><input id="right-add" inputmode="decimal" placeholder="2.00" maxlength="6"></div>
+        </div>
+      </fieldset>
+      <fieldset class="eye">
+        <legend>Left eye <span>L or OS</span></legend>
+        <div class="fields">
+          <div class="field"><label for="left-sphere">Sphere <span>SPH</span></label><div class="signed"><select id="left-sphere-sign" aria-label="Left sphere, plus or minus"><option value="">±</option><option value="-">−</option><option value="+">+</option></select><input id="left-sphere" inputmode="decimal" placeholder="2.00" maxlength="8"></div></div>
+          <div class="field"><label for="left-cylinder">Cylinder <span>CYL</span></label><div class="signed"><select id="left-cylinder-sign" aria-label="Left cylinder, plus or minus"><option value="">±</option><option value="-">−</option><option value="+">+</option></select><input id="left-cylinder" inputmode="decimal" placeholder="0.75" maxlength="8"></div></div>
+          <div class="field"><label for="left-axis">Axis</label><input id="left-axis" inputmode="numeric" placeholder="85" maxlength="4"></div>
+          <div class="field"><label for="left-add">Add <span>reading</span></label><input id="left-add" inputmode="decimal" placeholder="2.00" maxlength="6"></div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="fields both">
+      <div class="field"><label for="pd">Eye distance <span>PD</span></label><input id="pd" inputmode="decimal" placeholder="63" maxlength="6"></div>
+      <div class="field"><label for="written">Month it was written</label><input id="written" type="month" max="2099-12"></div>
+    </div>
+    <p class="quiet">Leave a box empty if the paper has no number there.</p>
+  </form>
+      <div id="checks-area" role="status" hidden>
+        <h2 id="checks-title"></h2>
+        <ul id="checks"></ul>
+      </div>
+      <p class="quiet small">Your numbers are never saved. They leave this browser tab only if you use the assistant or send a request.</p>
+    </div>
+    <figure class="chart">
+      <svg id="chart" viewBox="0 0 640 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A letter chart seen through your two lenses"></svg>
+      <figcaption id="chart-caption"></figcaption>
+    </figure>
+  </div>
+  <div id="meaning" class="meaning"></div>
+  <div class="bar">
+    <p id="supply" role="status" hidden></p>
+    <a class="button" href="#lenses">See lenses that fit</a>
+    <button type="button" id="sample" class="plain">Use a sample</button>
+    <button type="button" id="clear" class="bare">Clear</button>
+  </div>
+</section>
+
+<section id="lenses" data-page="Lenses" hidden>
+  <div class="side-left">
+    <div class="needs-area">
+      <h1>What do you need the glasses for?</h1>
+      <p class="notice" data-first="lenses" role="status" hidden></p>
+      <fieldset id="needs" class="needs">
+    <legend class="hidden">Choose all that are true</legend>
+    <label><input type="checkbox" value="far"> See far away</label>
+    <label><input type="checkbox" value="reading"> Read and do close work</label>
+    <label><input type="checkbox" value="screens"> Long hours on a screen</label>
+    <label><input type="checkbox" value="night"> Drive at night</label>
+    <label><input type="checkbox" value="sun"> Move in and out of the sun</label>
+    <label><input type="checkbox" value="blue"> I was told to get blue cut</label>
+  </fieldset>
+    </div>
+    <div>
+      <h2>Lenses that fit</h2>
+      <div id="lens-list" aria-live="polite"></div>
+    </div>
+  </div>
+  <div id="lens-bar" class="bar">
+    <p id="lens-best"></p>
+    <button type="button" id="lens-action"></button>
+  </div>
+</section>
+
+<section id="sellers" data-page="Sellers" hidden>
+  <h1>Who can make your lenses?</h1>
+  <div class="split">
+    <div>
+      <article class="seller">
+        <h2>McDaves Opticals</h2>
+        <p class="tag real">Real shop in Lagos, sample prices</p>
+        <p>Puts new lenses in the frame you already have, 2 to 5 business days after it arrives.</p>
+        <a href="{{MCDAVES}}/">Open the seller's page</a>
+      </article>
+      <article class="seller">
+        <h2>Sample Lens Lab</h2>
+        <p class="tag">Made up for this demo</p>
+        <p>Fits lenses in its own frames in 7 to 10 business days. You cannot order from it.</p>
+        <a href="{{LAB}}/">Open the seller's page</a>
+      </article>
+      <p class="quiet small">The assistant can ask both for you. It asks you before it contacts a seller. They get the lens type, your strongest power and your reading addition, nothing else.</p>
+    </div>
+    <div class="request">
+      <h2 id="request-title" tabindex="-1">Your request to McDaves</h2>
+      <div id="request-empty">
+        <p>Pick a lens and your message is written here, ready to read.</p>
+      </div>
+      <div id="request" hidden>
+        <pre id="request-text"></pre>
+        <p class="quiet small">This is a real shop. Nothing is sent until you press send in WhatsApp.</p>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <a id="request-choose" class="button" href="#lenses">Choose a lens</a>
+    <a id="request-send" class="button" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
+    <button type="button" class="plain" data-needs="lenses" data-ask="Which lens fits me best, and can both sellers make it? Compare them.">Ask both sellers</button>
+  </div>
+</section>
+
+<section id="assistant" data-page="Assistant" hidden>
+  <div class="chat-head">
+    <h1>Assistant</h1>
+    <button type="button" id="setup-open" class="icon" aria-haspopup="dialog" aria-label="Settings and help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.500a7.700 7.700 0 0 0 0-3l2-1.500-2-3.500-2.400 1a7.700 7.700 0 0 0-2.600-1.500L14 2.500h-4l-.400 2.500A7.700 7.700 0 0 0 7 6.500l-2.400-1-2 3.500 2 1.500a7.700 7.700 0 0 0 0 3l-2 1.500 2 3.500 2.400-1a7.700 7.700 0 0 0 2.600 1.500l.400 2.500h4l.400-2.500a7.700 7.700 0 0 0 2.600-1.500l2.400 1 2-3.500z"/></svg></button>
+  </div>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="chat"></div>
+    <div class="asks" role="group" aria-label="Questions to try">
+      <button type="button" data-needs="numbers" data-ask="Explain my prescription in plain words.">Explain my prescription</button>
+      <button type="button" data-needs="lenses" data-ask="Which lens fits me best, and why?">Which lens fits me best?</button>
+      <button type="button" data-needs="lenses" data-ask="Can both sellers make my lenses? Compare price and time.">Compare both sellers</button>
+    </div>
+    <div class="under">
+      <p class="notice">Lens Finder can make mistakes. Check this with your optician before you order.</p>
+      <p id="draft-ready" class="ready" hidden>Your request is written. <a href="#sellers">Read it in Sellers</a></p>
+    </div>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <div class="setup-head">
+        <h2 id="setup-title">Settings and help</h2>
+        <button type="button" id="setup-close" class="icon" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      </div>
+      <h3>How to</h3>
+      <details class="guide" id="guide-use">
+        <summary>Use Lens Finder</summary>
+        <ol>
+          <li>Open <a href="#prescription">Prescription</a> and copy the numbers from your paper, or tap Use a sample.</li>
+          <li>Open <a href="#lenses">Lenses</a> and choose what the glasses are for.</li>
+          <li>Come back to the chat. Tap a suggested question or type your own, then tap Send.</li>
+          <li>To compare sellers, tap Allow for each one. They see only the question shown on the card.</li>
+          <li>To contact McDaves, tap WhatsApp McDaves under the answer. Your prescription and their answer are already written. Read it, then press send.</li>
+          <li>Check the answer with your optician before you order.</li>
+        </ol>
+      </details>
+      <details class="guide" id="guide-key">
+        <summary>Connect an AI account</summary>
+        <ol>
+          <li>Use the API key you already have. No key yet? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> has a free tier with limits.</li>
+          <li>Copy the key. Keep it private, like a password.</li>
+          <li>Open AI model settings below, paste the key and tap Save and start.</li>
+          <li>That is all. One good key is enough: this browser keeps it, and the page finds a model that works.</li>
+        </ol>
+      </details>
+      <details class="guide" id="guide-live">
+        <summary>Watch the agents work</summary>
+        <ol>
+          <li>Ask the assistant a question, then open <a href="#live">Live view</a>.</li>
+          <li>Each box is an agent. A moving line means one is asking another.</li>
+          <li>Select a box to see what it was asked and what it said.</li>
+          <li>No AI account? Tap Play an example there to watch a recorded run.</li>
+        </ol>
+      </details>
+      <h3>Settings</h3>
+      <div data-ns-slot="settings"></div>
+      <details id="backup-keys">
+        <summary>Add another key (optional)</summary>
+        <p>One good key is enough. If it ever reaches its limit, the assistant carries on with the key you add here. It can be from another provider.</p>
+        <form>
+          <label for="backup-key">Another key</label>
+          <div><input id="backup-key" type="password" autocomplete="off"><button>Add key</button></div>
+          <div class="address" hidden><label for="backup-address">Provider's API address</label><input id="backup-address" type="url" inputmode="url" autocomplete="off" placeholder="https://…/v1"></div>
+        </form>
+        <p role="status"></p>
+        <ol></ol>
+        <p class="quiet small">Keys stay in this browser. If another key takes over, your chat and your form go to its provider.</p>
+      </details>
+      <details class="shared">
+        <summary>What goes to your AI provider</summary>
+        <p>Your chat messages, and your form when the assistant reads it. <span id="shared"></span> If another key takes over, they go to its provider too. To keep your numbers out of it, clear the form first.</p>
+      </details>
+      <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="header"></div><div data-ns-slot="agents"></div></details>
+    </dialog>
+  </div>
+</section>
+
+<section id="live" data-page="Live view" hidden>
+  <div class="live-head">
+    <div>
+      <h1>Watch the agents work</h1>
+      <p id="live-caption">Ask the assistant something, or play the example. Select a box to see what it was asked and what it said.</p>
+    </div>
+    <button type="button" id="live-play">Play an example</button>
+  </div>
+  <p id="live-waiting" class="live-waiting" hidden>An agent needs your permission. <a href="#assistant">Answer in the chat</a></p>
+  <div id="live-map" class="live-map"></div>
+  <div class="live-below">
+    <div id="live-details" class="live-details" aria-live="polite"></div>
+    <div><h2>Step by step</h2><ol id="live-log" class="live-log"></ol></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Lens Finder explains prescriptions. It does not test eyes and does not replace your optician or eye doctor.</p>
+</footer>
+</body>
+</html>
