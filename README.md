@@ -1,14 +1,63 @@
 # Lens Finder
 
-Entry for the Cognizant Open Agentic Web Challenge (closes 11 Jan 2027, 5 PM Lagos). It explains a glasses prescription in plain words, matches lens types to what someone needs, and asks sellers' agents on other sites what they can make.
+**Understand your glasses prescription, then let agents ask the shops.**
 
-Three linked sites, each with its own agents and its own address:
+[Try Lens Finder](https://lens-finder-demo.vercel.app). No account is needed to check a prescription and match lenses. The assistant needs an AI key of your own.
 
-| Folder | Site | Agents |
+![The Prescription page, with the numbers checked and explained](docs/images/prescription.png)
+
+An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
+
+## What it does
+
+1. **Explains the prescription** in plain words, and catches slips such as a missing minus sign or axis.
+2. **Matches lens types** to what you need: reading, screens, night driving, sun.
+3. **Shows which sellers can make your powers** before any agent is asked.
+4. **Asks the sellers' own agents**, on their own websites, once you say yes. Then it compares their answers.
+5. **Shows the agents working** in a live view: who asked whom, and what was shared.
+
+It does not test eyes or diagnose. It can make mistakes, so check with your optician before you order.
+
+![The Live view, replaying a recorded example](docs/images/live-view.png)
+
+## Three sites, four agents
+
+Each site has its own address and its own public agent network file. The agents run in the visitor's browser, with no server of ours.
+
+```mermaid
+flowchart LR
+  you([You]) --> guide[lens_guide]
+  subgraph finder [Lens Finder]
+    guide --> desk[seller_desk]
+    rules[Lens rules: plain code, no AI]
+    guide --> rules
+    desk --> rules
+  end
+  desk -- after you say yes --> mc
+  desk -- after you say yes --> lab
+  subgraph mcdaves [McDaves Opticals]
+    mc[mcdaves_counter]
+  end
+  subgraph sample [Sample Lens Lab]
+    lab[sample_lab_desk]
+  end
+```
+
+| Site | Folder | Agent network |
 | --- | --- | --- |
-| `sites/lens-finder` | Lens Finder | `lens_guide` talks to the visitor. `seller_desk` is the only one that may contact other sites. |
-| `sites/mcdaves` | McDaves Opticals, a real Lagos shop | `mcdaves_counter` |
-| `sites/sample-lab` | Sample Lens Lab, made up | `sample_lab_desk` |
+| [Lens Finder](https://lens-finder-demo.vercel.app) | `sites/lens-finder` | [lens_finder](https://lens-finder-demo.vercel.app/lens_finder.network.json) |
+| [McDaves Opticals](https://mcdaves-seller-demo.vercel.app), a real Lagos shop run by this project's owner | `sites/mcdaves` | [mcdaves_opticals](https://mcdaves-seller-demo.vercel.app/mcdaves_opticals.network.json) |
+| [Sample Lens Lab](https://sample-lens-lab-demo.vercel.app), made up | `sites/sample-lab` | [sample_lens_lab](https://sample-lens-lab-demo.vercel.app/sample_lens_lab.network.json) |
+
+**All prices are made-up samples in US dollars.**
+
+## Rules the code keeps
+
+- **Code decides, AI talks.** `core/prescription.js` checks the numbers and `core/match-lenses.js` picks lenses, with no AI.
+- **Sellers' agents get three facts only:** the lens type, the strongest power and the reading addition, after the visitor says yes. `seller_desk` has no tool that reads the full prescription, so it cannot pass it on.
+- **The prescription is not saved.** It stays in the browser tab. It goes to the visitor's own AI provider when the assistant reads the form, and into a WhatsApp message only the visitor can send.
+- **No key of ours** is in this repo or on the sites. A visitor's key stays in their browser and goes only to their AI provider.
+- It never says a lens cures or prevents anything.
 
 ## Run it
 
@@ -16,23 +65,14 @@ Needs Node 22 and nothing to install.
 
 ```shell
 node build.mjs all local
-node serve.mjs        # http://127.0.0.1:8080, http://localhost:8081, http://localhost:8083
-npm test              # builds, then runs the unit tests
-node tests/browser-run.mjs   # needs Playwright; uses the page and the real agents with a scripted AI
+node serve.mjs               # http://127.0.0.1:8080, http://localhost:8081, http://localhost:8083
+npm test                     # builds, then runs the unit tests
+node tests/browser-run.mjs   # needs Playwright; the real pages and agents with a scripted AI
 ```
 
-`node build.mjs <site> live` builds for the public addresses in `sites.json`.
+`node build.mjs <site> live` builds for the public addresses in `sites.json`. The "Live site check" workflow runs the challenge's own conformance check on the three public sites. It uses a scripted AI model.
 
-## Rules the code keeps
-
-- **Code decides, AI talks.** `core/prescription.js` checks the numbers and `core/match-lenses.js` picks lenses, with no AI. The page works with no AI account.
-- **Sellers get three facts only:** the lens type, the strongest power and the reading addition, after the visitor says yes. `seller_desk` has no tool that reads the full prescription, so it cannot pass it on.
-- **Nothing is saved.** The prescription lives in the tab. It goes to the visitor's own AI provider when the assistant reads the form, and into a WhatsApp message only the visitor can send.
-- It never diagnoses, and never says a lens cures or prevents anything. Every result says to check with an optician.
-- Prices are made-up samples in dollars. McDaves' follow its real percentages over clear lenses. No real price, no lens brand.
-- No key of ours goes in this repo or on the sites.
-
-## Can these powers be had?
+## Which powers each seller can make
 
 Each seller publishes a range table, `sites/<seller>/range.js`. Lens Finder checks both eyes against it in the page (`core/availability.js`), before any agent is asked, so the prescription goes nowhere. A lens no seller lists in those powers is never the best fit. The sellers' own `check_order` uses the same table.
 
@@ -59,7 +99,7 @@ Each site shows one page at a time (`#prescription`, `#lenses`, `#sellers`, `#as
 
 ## The live view
 
-`js/live-state.js` turns the runtime's own trace into the picture, so it shows what really happened. "Play an example" replays `example-run.json`: a real run of these agents, with the AI's sentences scripted by `tests/browser-run.mjs --save-example`. Replace it with a run on a real AI account: after the run, save `lensFinderRun()` from the browser console with a `caption`.
+`js/live-state.js` turns the runtime's own trace into the picture, so it shows what really happened. "Play an example" replays `example-run.json`: a real run of these agents, with the AI's sentences scripted by `tests/browser-run.mjs --save-example`.
 
 `vendor/agentify-website` is the organisers' runtime and build script, copied unchanged (Apache-2.0).
 
