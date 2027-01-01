@@ -1,0 +1,164 @@
+// Opens the three local sites in Chrome, uses the page as a visitor would, and runs the real
+// agents with a scripted stand-in for the AI provider. Nothing leaves this machine.
+//   npm run build && node tests/browser-run.mjs [--save-example] [--shots <folder>]
+// --save-example writes sites/lens-finder/example-run.json, the run "Play an example" shows.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const save = process.argv.includes("--save-example");
+const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
+const HOME = "http://127.0.0.1:8080";
+const QUESTION = "Which lenses fit me, and what do the sellers say?";
+
+const call = (name, args = {}) => ({ name, args });
+const results = (messages) => {
+  const last = messages.findLastIndex((message) => message.role === "user");
+  return messages.slice(last + 1).filter((message) => message.role === "tool").map((message) => message.content);
+};
+function reply({ messages }) {
+  const system = messages[0].content;
+  const done = results(messages);
+  const question = messages.findLast((message) => message.role === "user").content;
+  if (system.startsWith("You are the assistant on the Lens Finder")) {
+    if (done.length === 0) return [call("website_get_prescription")];
+    if (done.length === 1) return [call("seller_desk", { request: `${JSON.parse(done[0]).result.lenses[0].id}, both sellers` })];
+    return `Progressive photochromic fits you best: far and reading in one pair with no line, and it turns dark in the sun.\n\n${done[1].includes("declined") ? "One seller was not asked, because you said no." : "Both sellers can make it. Prices are made-up samples."}\n\n| | McDaves Opticals | Sample Lens Lab (made up) |\n|---|---|---|\n| Sample price | $50 | $46 |\n| Time | 2 to 5 business days after your frame arrives | 7 to 10 business days |\n| Keep your frame | Yes | No |\n\nLens Finder can make mistakes. Check this with your optician before you order.`;
+  }
+  if (system.startsWith("You ask lens sellers")) {
+    if (done.length === 0) return [call("website_get_seller_question", { lens: "progressive_photochromic" })];
+    const ask = { request: JSON.parse(done[0]).result.question };
+    if (done.length === 1) return [call("mcdaves_opticals", ask)];
+    if (done.length === 2) return [call("sample_lens_lab", ask)];
+    return done.slice(1).map((answer) => (answer.startsWith("{") ? JSON.parse(answer).text : answer)).join("\n");
+  }
+  // A seller's agent, on its own site's rules.
+  if (done.length === 0) {
+    const [, power, add] = /power ([-+][\d.]+), add \+([\d.]+)/.exec(question);
+    return [call("website_check_order", { lens: "progressive_photochromic", strongest_power: Number(power), reading_add: Number(add) })];
+  }
+  const facts = JSON.parse(done[0]).result;
+  return `${facts.seller}: yes, we can make ${facts.lens.toLowerCase()} lenses at that power. ${facts.sample_price}. ${facts.time}. ${facts.own_frame}`;
+}
+function stream(answer) {
+  const delta = typeof answer === "string"
+    ? { content: answer }
+    : { tool_calls: answer.map(({ name, args }, index) => ({ index, id: `c${Math.random().toString(36).slice(2)}`, type: "function", function: { name, arguments: JSON.stringify(args) } })) };
+  return `data: ${JSON.stringify({ model: "scripted", choices: [{ delta, finish_reason: typeof answer === "string" ? "stop" : "tool_calls" }] })}\n\ndata: [DONE]\n\n`;
+}
+
+const server = spawn(process.execPath, [new URL("../serve.mjs", import.meta.url).pathname], { stdio: "ignore" });
+const browser = await chromium.launch();
+try {
+  for (const url of [HOME, "http://localhost:8081", "http://localhost:8083"]) {
+    for (let tries = 0; ; tries++) {
+      try { await fetch(url); break; } catch (error) { if (tries > 40) throw error; await new Promise((wait) => setTimeout(wait, 100)); }
+    }
+  }
+  if (shots) await mkdir(shots, { recursive: true });
+  const problems = [];
+  const sent = [];
+  const open = async (size) => {
+    const context = await browser.newContext({ viewport: size });
+    context.setDefaultTimeout(8000);
+    await context.addInitScript(() => sessionStorage.setItem("nsweb-byok-key", "test-key"));
+    await context.route((url) => !["127.0.0.1", "localhost"].includes(url.hostname), async (route) => {
+      const request = route.request();
+      if (request.method() === "POST" && request.url().endsWith("/chat/completions")) {
+        const body = request.postDataJSON();
+        sent.push(body);
+        await new Promise((wait) => setTimeout(wait, save ? 900 : 60));
+        return route.fulfill({ status: 200, contentType: "text/event-stream", headers: { "Access-Control-Allow-Origin": "*" }, body: stream(reply(body)) });
+      }
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" } });
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: '{"data":[{"id":"alibaba/qwen3.8-flash"}]}' });
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => problems.push(`${page.url()} ${error.message}`));
+    page.on("console", (message) => message.type() === "error" && problems.push(`${page.url()} ${message.text()}`));
+    return page;
+  };
+  const shot = (page, name, full = true) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: full });
+  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+  const page = await open({ width: 1280, height: 900 });
+  await page.goto(HOME);
+  await page.locator("#assistant-status", { hasText: "ready" }).waitFor();
+  await shot(page, "1-empty");
+  // Typed by hand: a forgotten sign and a missing axis are caught, then fixed.
+  await page.fill("#right-sphere", "2.25");
+  assert.match(await page.textContent("#checks"), /plus or minus/);
+  await page.selectOption("#right-sphere-sign", "-");
+  await page.fill("#right-cylinder", "0.50");
+  await page.selectOption("#right-cylinder-sign", "-");
+  assert.match(await page.textContent("#checks"), /no axis/);
+  assert.equal(await page.inputValue("#right-sphere"), "2.25");
+  await shot(page, "2-fix");
+  await page.click("#sample");
+  assert.match(await page.textContent("#lenses"), /Progressive photochromic/);
+  await page.locator("#lenses button").first().click();
+  assert.match(await page.textContent("#request-text"), /Left eye: Sphere -2\.00, Cylinder -0\.75, Axis 85, Add \+2\.00/);
+  assert.match(await page.getAttribute("#request-send", "href"), /^https:\/\/wa\.me\/2348152346649\?text=Hello%20McDaves/);
+  await shot(page, "3-results");
+
+  await page.fill("#ns-input", QUESTION);
+  await page.keyboard.press("Enter");
+  for (const who of ["McDaves", "Sample"]) {
+    const card = page.locator("#ns-msgs .ns-consent", { hasText: who }).filter({ has: page.locator("button") });
+    await card.waitFor();
+    assert.match(await card.textContent(), /strongest power -2\.75, add \+2\.00: can you make them, sample price, days, and can I keep my frame\?/);
+    await page.click("#live-tab");
+    if (who === "McDaves") await shot(page, "4-waiting");
+    await page.click("#live-waiting a");
+    await card.locator("button", { hasText: /^Allow/ }).first().click();
+  }
+  await page.locator("#ns-msgs", { hasText: "Keep your frame" }).waitFor();
+  await page.waitForFunction(() => window.lensFinderRun().events.some((event) => event.kind === "run" && event.phase === "end"));
+  await shot(page, "5-chat");
+  await page.click("#live-tab");
+  await page.click(".live-mcdaves");
+  assert.match(await page.textContent("#live-details"), /\$50 \(made-up sample price\)/);
+  await shot(page, "6-live");
+  // Privacy: the sellers' side and the desk never see more than the strongest power.
+  for (const body of sent.filter(({ messages }) => !messages[0].content.startsWith("You are the assistant on the Lens Finder"))) {
+    assert.doesNotMatch(JSON.stringify(body.messages), /-2\.25|-0\.50|"63"|axis 90/i);
+  }
+  if (save) {
+    const run = await page.evaluate(() => window.lensFinderRun());
+    const first = run.events[0].t;
+    const recording = {
+      caption: "Recorded example, not live. Made-up visitor and prescription. The agents, permissions and sellers' facts are the real ones on these sites. The AI's sentences were written for the example.",
+      ...run,
+      events: run.events.map((event) => ({ ...event, t: Math.round(event.t - first) })),
+    };
+    await writeFile(new URL("../sites/lens-finder/example-run.json", import.meta.url), `${JSON.stringify(recording, null, 1)}\n`);
+  } else {
+    await page.click("#live-play");
+    await page.locator("#live-caption", { hasText: "Recorded example" }).waitFor();
+    await page.locator('.live-mcdaves[data-status="waiting"]').waitFor({ timeout: 20000 });
+  }
+
+  const phone = await open({ width: 390, height: 844 });
+  for (const [url, name] of [[HOME, "phone-finder"], ["http://localhost:8081", "phone-mcdaves"], ["http://localhost:8083", "phone-lab"]]) {
+    await phone.goto(url);
+    await phone.locator("#assistant-status", { hasText: "ready" }).waitFor();
+    if (url === HOME) {
+      await phone.click("#sample");
+      await phone.click("#live-tab");
+    } else {
+      await phone.fill("#order-power", "-2.75");
+      await phone.click("#order-form button");
+      assert.match(await phone.textContent("#order-answer"), /Yes, we can make it/);
+    }
+    assert.ok(await wide(phone) <= 0, `${name} scrolls sideways`);
+    await shot(phone, name);
+  }
+  assert.deepEqual(problems, []);
+  console.log(`Browser run passed: ${sent.length} model calls.`);
+} finally {
+  await browser.close();
+  server.kill();
+}

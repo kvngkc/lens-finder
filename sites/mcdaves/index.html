@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>McDaves Opticals: demo seller page</title>
+<meta name="description" content="New lenses in the frame you already have. Demo page with made-up sample prices.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<p class="demo">Demo page for <a href="{{FINDER}}/">Lens Finder</a>. The prices are made-up samples in dollars, not McDaves' real prices.</p>
+<main>
+<header>
+  <p class="name">McDaves</p>
+  <h1>Keep your frame. We change the lenses.</h1>
+  <p class="lead">Bring or send the frame you already have, with your prescription. Your new lenses are ready 2 to 5 business days after the frame arrives.</p>
+</header>
+<section>
+  <h2>Lenses and sample prices</h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Lens</th><th scope="col">What it does</th><th scope="col">Sample price</th></tr></thead>
+    <tbody id="prices"></tbody>
+  </table></div>
+  <p class="quiet">Made-up sample prices, per pair, for powers up to 6.00. For stronger powers, ask first.</p>
+</section>
+<section>
+  <h2>Can we make yours?</h2>
+  <form id="order-form" class="order">
+    <label>Lens <select id="order-lens"></select></label>
+    <label>Strongest power <input id="order-power" placeholder="-2.75" maxlength="8" autocomplete="off"></label>
+    <label>Reading addition, if any <input id="order-add" placeholder="+2.00" maxlength="6" autocomplete="off"></label>
+    <button>Check</button>
+  </form>
+  <p id="order-answer" role="status"></p>
+</section>
+<section class="facts">
+  <div><h2>Find us</h2><p>4, Nnamdi Azikiwe Street, Lagos Island, Lagos</p><p>Mon to Wed and Fri, 9am to 5pm<br>Thu, 10am to 5pm<br>Sat, 9am to 4pm<br>Closed on Sunday</p></div>
+  <div><h2>Talk to us</h2><p><a href="https://wa.me/2348152346649">WhatsApp +234 815 234 6649</a><br>We reply 8am to 8pm, every day.</p><p><a href="https://mcdaves.com.ng">mcdaves.com.ng</a></p></div>
+  <div><h2>Good to know</h2><p>We do not test eyes. We work from your prescription.</p><p>If we fit your lenses wrongly, we redo them free within 30 days.</p></div>
+</section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask McDaves</h2>
+  <p>Ask what we make, the sample prices, or how long your lenses will take.</p>
+  <p class="quiet">Your messages and this page's facts go to the AI provider you choose in the settings below. Answers can be wrong, so check with your optician and the seller before you order.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <details class="agents-panel"><summary>Technical panel</summary><div data-ns-slot="agents"></div></details>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+</main>
+</body>
+</html>

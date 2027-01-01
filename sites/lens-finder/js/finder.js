@@ -1,0 +1,141 @@
+// Everything Lens Finder knows during a visit: the typed prescription, the needs and the
+// drafted request. The page and the assistant both work through this one object, so they
+// follow the same rules. It lives in this tab's memory only and is never saved or sent.
+import { LENSES } from "../core/lenses.js";
+import { matchLenses, NEEDS, NEED_IDS, NOTICE } from "../core/match-lenses.js";
+import { checkPrescription, EYES, EYE_NAMES, showPower, writeEye } from "../core/prescription.js";
+
+export const FIELDS = ["sphere", "cylinder", "axis", "add"];
+export const SELLERS = [
+  { name: "McDaves Opticals", page: "{{MCDAVES}}/", about: "Real shop in Lagos. Its prices here are made-up samples.", whatsapp: "2348152346649" },
+  { name: "Sample Lens Lab", page: "{{LAB}}/", about: "Made-up seller for this demo. It cannot take an order.", whatsapp: null },
+];
+const emptyEye = () => ({ sphere: "", cylinder: "", axis: "", add: "" });
+
+export class Finder {
+  constructor(clock = () => new Date()) {
+    this.clock = clock;
+    this.listeners = [];
+    this.clear();
+  }
+
+  onChange(listener) {
+    this.listeners.push(listener);
+  }
+
+  changed(source) {
+    for (const listener of this.listeners) listener(source);
+  }
+
+  clear(source) {
+    this.input = { right: emptyEye(), left: emptyEye(), pd: "", written: "" };
+    this.needs = [];
+    this.draft = null;
+    this.changed(source);
+  }
+
+  /** Change only the values given: {right: {sphere}, left: {...}, pd, written}. */
+  setPrescription(change, source) {
+    for (const side of EYES) {
+      for (const field of FIELDS) {
+        if (change[side]?.[field] !== undefined) this.input[side][field] = String(change[side][field]).trim();
+      }
+    }
+    for (const field of ["pd", "written"]) if (change[field] !== undefined) this.input[field] = String(change[field]).trim();
+    // A request written from older numbers must never be sent.
+    this.draft = null;
+    this.changed(source);
+  }
+
+  setNeeds(needs, source) {
+    this.needs = NEED_IDS.filter((id) => needs.includes(id));
+    this.draft = null;
+    this.changed(source);
+  }
+
+  check() {
+    return checkPrescription(this.input, this.clock());
+  }
+
+  matches() {
+    return matchLenses(this.check(), this.needs);
+  }
+
+  /**
+   * The only words a seller's assistant ever gets: the lens type, the strongest power and
+   * the reading addition. Under 140 characters, so the permission card shows all of it.
+   */
+  sellerQuestion(lensId) {
+    const rx = this.check();
+    if (!rx.started) return { ok: false, reason: "There is no prescription on the page yet." };
+    if (!rx.ready) return { ok: false, reason: rx.errors[0].text };
+    const lens = LENSES[lensId];
+    if (!lens) return { ok: false, reason: "That is not a lens type this page knows." };
+    const add = lens.near && rx.add !== null ? `, add ${showPower(rx.add)}` : "";
+    return {
+      ok: true,
+      question: `${lens.name} lenses, strongest power ${showPower(rx.strongest)}${add}: can you make them, sample price, days, and can I keep my frame?`,
+      sellers: SELLERS.map(({ name, page, about }) => ({ name, page, about })),
+    };
+  }
+
+  /** Write the WhatsApp message to McDaves. It is only shown: the visitor sends it. */
+  draftRequest(lensId, source) {
+    const rx = this.check();
+    if (!rx.started) return { ok: false, reason: "Type the numbers from your prescription first." };
+    if (!rx.ready) return { ok: false, reason: rx.errors[0].text };
+    const lens = LENSES[lensId];
+    if (!lens) return { ok: false, reason: "That is not a lens type this page knows." };
+    if (lens.near && rx.add === null) return { ok: false, reason: `${lens.name} lenses need a reading addition (Add) on the prescription.` };
+    const seller = SELLERS[0];
+    const text = [
+      `Hello ${seller.name}, I used the Lens Finder demo. Please can you put these lenses in my own frame?`,
+      "",
+      `Lens: ${lens.name}`,
+      ...EYES.map((side) => `${EYE_NAMES[side]}: ${writeEye(rx.eyes[side])}`),
+      `Eye distance (PD): ${rx.pd === null ? "not measured yet" : `${rx.pd} mm`}`,
+      ...(this.input.written ? [`Prescription written: ${this.input.written}`] : []),
+      "",
+      "Please check my prescription, then tell me the real price and when it will be ready.",
+    ].join("\n");
+    this.draft = { lens: lens.name, seller: seller.name, text, link: `https://wa.me/${seller.whatsapp}?text=${encodeURIComponent(text)}` };
+    this.changed(source);
+    return { ok: true, lens: lens.name, seller: seller.name, message: text, next: "The message is on the page under Send your request. Nothing was sent. The visitor reads it and sends it on WhatsApp." };
+  }
+
+  /** What the assistant reads. The page shows the visitor the same list before they chat. */
+  getState() {
+    const rx = this.check();
+    const match = this.matches();
+    return {
+      today: this.clock().toDateString(),
+      typed: structuredClone(this.input),
+      status: !rx.started ? "empty" : rx.ready ? "complete" : "needs fixing",
+      fix_first: rx.errors.map((item) => item.text),
+      ask_about: rx.warnings.map((item) => item.text),
+      what_numbers_mean: Object.fromEntries(EYES.map((side) => [side, rx.explanation[side].map((line) => `${line.field} ${line.value}: ${line.text}`)])),
+      needs: this.needs.map((id) => ({ id, name: NEEDS[id] })),
+      all_needs: NEEDS,
+      lenses: match.ok ? match.lenses.map(({ id, name, about, why, watch }) => ({ id, name, about, why, watch })) : [],
+      lens_notes: match.ok ? match.notes : [match.reason],
+      request_drafted: this.draft ? `${this.draft.lens} from ${this.draft.seller}` : "no",
+      sellers: SELLERS.map(({ name, page, about }) => ({ name, page, about })),
+      notice: NOTICE,
+    };
+  }
+}
+
+/** Check numbers that are not on the page, for "what does this mean" and for other sites. */
+export function checkNumbers(args, today = new Date()) {
+  const eye = (side) => Object.fromEntries(FIELDS.map((field) => [field, args[`${side}_${field}`] || ""]));
+  const rx = checkPrescription({ right: eye("right"), left: eye("left"), pd: args.pd || "" }, today);
+  const match = matchLenses(rx, args.needs || []);
+  return {
+    status: !rx.started ? "empty" : rx.ready ? "complete" : "needs fixing",
+    fix_first: rx.errors.map((item) => item.text),
+    ask_about: rx.warnings.map((item) => item.text),
+    what_numbers_mean: Object.fromEntries(EYES.map((side) => [side, rx.explanation[side].map((line) => `${line.field} ${line.value}: ${line.text}`)])),
+    lenses: match.ok ? match.lenses.map(({ id, name, why, watch }) => ({ id, name, why, watch })) : [],
+    notice: NOTICE,
+  };
+}

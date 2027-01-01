@@ -1,0 +1,178 @@
+// Checks the three built sites together, with the organisers' real runtime and a scripted
+// model in place of an AI provider. Run "node build.mjs all local" first (npm test does).
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { ActionRegistry } from "../dist/lens-finder/runtime/actions.js";
+import { AgentNetwork, validateNetwork } from "../dist/lens-finder/runtime/kernel.js";
+import { buildToolTable } from "../dist/lens-finder/runtime/runner.js";
+import { TraceBus } from "../dist/lens-finder/runtime/trace.js";
+import { Finder, checkNumbers } from "../dist/lens-finder/js/finder.js";
+import { pageActions } from "../dist/lens-finder/js/actions.js";
+import { applyEvent, newPicture } from "../dist/lens-finder/js/live-state.js";
+import { LENS_IDS } from "../core/lenses.js";
+
+const SITES = { "lens-finder": "lens_finder", mcdaves: "mcdaves_opticals", "sample-lab": "sample_lens_lab" };
+const json = async (path) => JSON.parse(await readFile(new URL(`../dist/${path}`, import.meta.url), "utf8"));
+const seller = async (site) => {
+  const { checkOrder } = await import(`../dist/${site}/order-check.js`);
+  const { SHOP } = await import(`../dist/${site}/shop.js`);
+  return { shop: SHOP, check: (args) => checkOrder(SHOP, args) };
+};
+const clock = () => new Date(2027, 0, 1);
+function filled() {
+  const finder = new Finder(clock);
+  finder.setPrescription({ right: { sphere: "-2.25", cylinder: "-0.50", axis: "90", add: "+2.00" }, left: { sphere: "-2.00", add: "+2.00" }, pd: "63", written: "2026-08" });
+  finder.setNeeds(["far", "reading", "sun"]);
+  return finder;
+}
+const run = (finder, name, args = {}) => pageActions(finder).find((action) => action.name === name).execute(args);
+
+test("the published networks are valid and keep their safety rules", async () => {
+  for (const [site, name] of Object.entries(SITES)) {
+    const config = await json(`${site}/${name}.network.json`);
+    const manifest = await json(`${site}/agent-manifest.json`);
+    const network = new AgentNetwork(config, name);
+    assert.deepEqual(validateNetwork(network).errors, []);
+    assert.equal(network.findFrontMan(), manifest.networks[0].front_man);
+    assert.deepEqual(manifest.networks[0].sample_queries, config.metadata.sample_queries);
+    assert.equal(manifest.peer_policy.mode, "closed");
+    assert.doesNotMatch(JSON.stringify([config, manifest]), /\{\{|TODO|<[a-z_]+>/);
+  }
+  const finder = new AgentNetwork(await json("lens-finder/lens_finder.network.json"), "lens_finder");
+  const guide = finder.getAgentSpec("lens_guide").instructions;
+  assert.match(guide, /Never say what is wrong with someone's eyes/);
+  assert.match(guide, /see an eye doctor today/);
+  assert.match(guide, /Lens Finder can make mistakes\. Check this with your optician before you order\./);
+});
+
+test("only the seller desk reaches other sites, and it cannot read the prescription", async () => {
+  const network = new AgentNetwork(await json("lens-finder/lens_finder.network.json"), "lens_finder");
+  const remote = (agent) => network.getAgentSpec(agent).tools.filter((tool) => network.classifyTool(tool).kind === "remote");
+  assert.equal(remote("lens_guide").length, 0);
+  assert.equal(remote("seller_desk").length, 2);
+  assert.deepEqual(network.getAgentSpec("seller_desk").tools.filter((tool) => tool.startsWith("website_")), ["website_get_seller_question"]);
+});
+
+test("actions register, match the manifest, and keep each model call small", async () => {
+  const manifest = await json("lens-finder/agent-manifest.json");
+  const network = new AgentNetwork(await json("lens-finder/lens_finder.network.json"), "lens_finder");
+  const registry = new ActionRegistry();
+  const scope = { base: "http://127.0.0.1:8080", network: "lens_finder" };
+  for (const action of pageActions(filled())) registry.register(scope, action);
+  const entries = registry.catalog(scope);
+  assert.deepEqual(entries.map((entry) => entry.name).sort(), [...manifest.actions.agentTools].sort());
+  for (const entry of entries) if (entry.effect === "write") assert.match(entry.description, /only when the visitor asks/);
+  const ctx = { network, manifest, actions: registry, baseOrigin: scope.base, displayOrigin: "127.0.0.1:8080", trace: new TraceBus(), isTop: true, frontMan: "lens_guide", history: [] };
+  const table = await buildToolTable(ctx, network.getAgentSpec("lens_guide"), [], null);
+  const size = JSON.stringify(table.toolSchemas).length + network.getAgentSpec("lens_guide").instructions.length;
+  assert.ok(size < 14000, `${size} characters before the runtime's own notes`);
+});
+
+test("the seller question fits the permission card and never holds the full prescription", () => {
+  const finder = new Finder(clock);
+  finder.setPrescription({ right: { sphere: "-12.25", cylinder: "-0.50", axis: "90", add: "+2.00" }, left: { sphere: "-11.00", add: "+2.00" }, pd: "63" });
+  for (const lens of LENS_IDS) {
+    const { question } = finder.sellerQuestion(lens);
+    assert.ok(question.length <= 140, `${lens}: ${question.length}`);
+    assert.match(question, /strongest power -12\.75/);
+    assert.doesNotMatch(question, /-12\.25|-11|63|axis|90/i);
+  }
+  finder.setPrescription({ right: { axis: "" } });
+  assert.equal(finder.sellerQuestion("clear").ok, false);
+});
+
+test("the assistant fills the form by the page's rules and leaves the rest alone", () => {
+  const finder = filled();
+  const state = run(finder, "fill_prescription", { left_sphere: "2.00", pd: "64" });
+  assert.equal(state.status, "needs fixing");
+  assert.match(state.fix_first[0], /plus or minus/);
+  assert.equal(finder.input.right.sphere, "-2.25");
+  assert.equal(finder.input.pd, "64");
+  assert.deepEqual(run(filled(), "set_needs", { needs: ["night"] }).lenses.map((lens) => lens.id), ["anti_glare", "clear"]);
+});
+
+test("the WhatsApp request holds the whole prescription, and disappears when a number changes", () => {
+  const finder = filled();
+  const result = run(finder, "draft_request", { lens: "progressive_photochromic" });
+  assert.equal(result.ok, true);
+  assert.match(result.message, /Right eye: Sphere -2\.25, Cylinder -0\.50, Axis 90, Add \+2\.00\nLeft eye: Sphere -2\.00, Add \+2\.00\nEye distance \(PD\): 63 mm/);
+  const link = new URL(finder.draft.link);
+  assert.equal(link.origin + link.pathname, "https://wa.me/2348152346649");
+  assert.equal(link.searchParams.get("text"), result.message);
+  finder.setPrescription({ pd: "60" });
+  assert.equal(finder.draft, null);
+  finder.setPrescription({ right: { add: "" }, left: { add: "" } });
+  assert.match(finder.draftRequest("progressive").reason, /reading addition/);
+});
+
+test("other sites can only check numbers, and nothing is kept", async () => {
+  const shared = [];
+  const bridge = await import("../dist/lens-finder/bridge/bridge-actions.js");
+  bridge.registerActions({ register: (action) => shared.push(action) });
+  assert.deepEqual(shared.map((action) => [action.name, action.effect, action.availability]), [["check_numbers", "read", "bridge"]]);
+  const result = checkNumbers({ right_sphere: "-1.00", left_sphere: "-1.00", needs: ["far"] }, clock());
+  assert.deepEqual(result.lenses.map((lens) => lens.id), ["clear", "anti_glare"]);
+});
+
+test("McDaves' sample prices follow the agreed percentages over clear", async () => {
+  const { shop } = await seller("mcdaves");
+  const rise = { clear: 0, anti_glare: 20, photochromic: 50, blue_cut: 100, photochromic_blue_cut: 100, bifocal_photochromic: 100, progressive_photochromic: 150, progressive_photochromic_blue_cut: 200 };
+  for (const [lens, percent] of Object.entries(rise)) assert.equal(shop.prices[lens], 20 * (1 + percent / 100), lens);
+  assert.equal(shop.prices.bifocal, null);
+  assert.equal(shop.prices.progressive, null);
+});
+
+test("each seller answers from its own limits", async () => {
+  const mcdaves = await seller("mcdaves");
+  const lab = await seller("sample-lab");
+  const order = { lens: "progressive_photochromic", strongest_power: -2.75, reading_add: 2 };
+  assert.deepEqual([mcdaves.check(order).can_make, mcdaves.check(order).sample_price], ["yes", "$50 (made-up sample price)"]);
+  assert.deepEqual([lab.check(order).can_make, lab.check(order).sample_price], ["yes", "$46 (made-up sample price)"]);
+  assert.equal(mcdaves.check({ lens: "clear", strongest_power: -6 }).can_make, "yes");
+  assert.equal(mcdaves.check({ lens: "clear", strongest_power: -6.25 }).can_make, "ask first");
+  assert.equal(mcdaves.check({ lens: "clear", strongest_power: -6.25 }).sample_price, "Ask the seller");
+  assert.equal(lab.check({ lens: "clear", strongest_power: 8 }).can_make, "yes");
+  assert.equal(lab.check({ lens: "clear", strongest_power: 8.25 }).can_make, "ask first");
+  assert.equal(lab.check({ lens: "bifocal", strongest_power: -2, reading_add: 2 }).can_make, "no");
+  assert.equal(mcdaves.check({ lens: "progressive", strongest_power: -2 }).can_make, "no");
+  assert.equal(mcdaves.check({ lens: "progressive", strongest_power: -2, reading_add: 2 }).sample_price, "Ask the seller");
+});
+
+test("no published page says anything McDaves does not allow", async () => {
+  for (const site of Object.keys(SITES)) {
+    for (const file of ["index.html", ...(site === "lens-finder" ? [] : ["shop.js"])]) {
+      const page = await readFile(new URL(`../dist/${site}/${file}`, import.meta.url), "utf8");
+      assert.doesNotMatch(page, /free delivery|\u20a6|naira|since (19|20)\d\d|cures?\b/i, `${site}/${file}`);
+    }
+  }
+});
+
+test("the recorded example replays to a finished picture", async () => {
+  const recording = await json("lens-finder/example-run.json");
+  const picture = newPicture();
+  const seen = new Set();
+  for (const event of recording.events) {
+    applyEvent(picture, event, recording);
+    for (const [id, box] of Object.entries(picture.boxes)) seen.add(`${id} ${box.status}`);
+  }
+  for (const step of ["mcdaves waiting", "lab waiting", "mcdaves working", "desk working", "rules done"]) assert.ok(seen.has(step), step);
+  for (const id of ["guide", "desk", "mcdaves", "lab"]) {
+    assert.equal(picture.boxes[id].status, "done", id);
+    assert.ok(picture.boxes[id].asked && picture.boxes[id].answered && picture.boxes[id].ms > 0, id);
+  }
+  assert.match(recording.caption, /example/i);
+});
+
+test("a no to a seller shows as a no", () => {
+  const where = { home: "a", partners: { b: "lab" } };
+  const picture = newPicture();
+  for (const event of [
+    { kind: "run", phase: "start", id: "r", input: "q", t: 0 },
+    { kind: "consent_asked", peerOrigin: "b", requestText: "x", t: 1 },
+    { kind: "consent_answered", peerOrigin: "b", decision: "decline", t: 2 },
+    { kind: "run", phase: "end", id: "r", status: "ok", answerPreview: "ok", t: 3 },
+  ]) applyEvent(picture, event, where);
+  assert.equal(picture.boxes.lab.status, "declined");
+  assert.equal(picture.lines["desk>lab"], "stopped");
+});

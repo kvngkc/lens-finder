@@ -1,2 +1,51 @@
-# lens-finder
-Lens Finder: an open agentic website that explains a glasses prescription and asks lens sellers' own agents
+# Lens Finder
+
+Entry for the Cognizant Open Agentic Web Challenge (closes 11 Jan 2027, 5 PM Lagos). It explains a glasses prescription in plain words, matches lens types to what someone needs, and asks sellers' agents on other sites what they can make.
+
+Three linked sites, each with its own agents and its own address:
+
+| Folder | Site | Agents |
+| --- | --- | --- |
+| `sites/lens-finder` | Lens Finder | `lens_guide` talks to the visitor. `seller_desk` is the only one that may contact other sites. |
+| `sites/mcdaves` | McDaves Opticals, a real Lagos shop | `mcdaves_counter` |
+| `sites/sample-lab` | Sample Lens Lab, made up | `sample_lab_desk` |
+
+## Run it
+
+Needs Node 22 and nothing to install.
+
+```shell
+node build.mjs all local
+node serve.mjs        # http://127.0.0.1:8080, http://localhost:8081, http://localhost:8083
+npm test              # builds, then runs the unit tests
+node tests/browser-run.mjs   # needs Playwright; uses the page and the real agents with a scripted AI
+```
+
+`node build.mjs <site> live` builds for the public addresses in `sites.json`.
+
+## Rules the code keeps
+
+- **Code decides, AI talks.** `core/prescription.js` checks the numbers and `core/match-lenses.js` picks lenses, with no AI. The page works with no AI account.
+- **Sellers get three facts only:** the lens type, the strongest power and the reading addition, after the visitor says yes. `seller_desk` has no tool that reads the full prescription, so it cannot pass it on.
+- **Nothing is saved.** The prescription lives in the tab. It goes to the visitor's own AI provider when the assistant reads the form, and into a WhatsApp message only the visitor can send.
+- It never diagnoses, and never says a lens cures or prevents anything. Every result says to check with an optician.
+- Prices are made-up samples in dollars. McDaves' follow its real percentages over clear lenses. No real price, no lens brand.
+- No key of ours goes in this repo or on the sites.
+
+## How lenses are matched
+
+One power or two: two only if the prescription has an Add **and** the person wants reading plus anything else.
+
+| Needs | One power | Far and reading |
+| --- | --- | --- |
+| Nothing special | Clear, then anti-glare | Progressive, then bifocal |
+| Screens or night driving | Anti-glare, then clear | Progressive, then bifocal |
+| In and out of the sun | Photochromic, then clear (anti-glare if screens or night) | Progressive photochromic, then bifocal photochromic |
+| Told to get blue cut | Blue cut, then clear (anti-glare if screens or night) | Progressive photochromic blue cut, then progressive, then bifocal |
+| Sun and blue cut | Photochromic blue cut, then photochromic | Progressive photochromic blue cut, then progressive photochromic, then bifocal photochromic |
+
+## The live view
+
+`js/live-state.js` turns the runtime's own trace into the picture, so it shows what really happened. "Play an example" replays `example-run.json`: a real run of these agents, with the AI's sentences scripted by `tests/browser-run.mjs --save-example`. Replace it with a run on a real AI account: after the run, save `lensFinderRun()` from the browser console with a `caption`.
+
+`vendor/agentify-website` is the organisers' runtime and build script, copied unchanged (Apache-2.0).

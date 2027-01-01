@@ -1,0 +1,5 @@
+{
+  "lens-finder": { "network": "lens_finder", "local": "http://127.0.0.1:8080", "live": "https://lens-finder-demo.vercel.app" },
+  "mcdaves": { "network": "mcdaves_opticals", "local": "http://localhost:8081", "live": "https://mcdaves-seller-demo.vercel.app" },
+  "sample-lab": { "network": "sample_lens_lab", "local": "http://localhost:8083", "live": "https://sample-lens-lab-demo.vercel.app" }
+}
